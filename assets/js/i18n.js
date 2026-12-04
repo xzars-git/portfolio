@@ -330,7 +330,7 @@ window.STORY = [
   { hash: "c9f1d04", tag: "hobby", en: { when: "Oct – Dec 2024", t: "Community Manager · Web3 Developer Indonesia", d: "Ran a developer community as a hobby, outside my day job." },
     id: { when: "Okt – Des 2024", t: "Community Manager · Web3 Developer Indonesia", d: "Ngurus komunitas developer buat hobi, di luar kerjaan utama." },
     ja: { when: "2024年10月〜12月", t: "コミュニティマネージャー・Web3 Developer Indonesia", d: "趣味として、本業の外で開発者コミュニティを運営。" } },
-  { hash: "HEAD", tag: "now", en: { when: "now", t: "Learning Japanese, heading to Japan", d: "Working through Minna no Nihongo toward JLPT N3." },
-    id: { when: "sekarang", t: "Belajar Jepang, otw Jepang", d: "Lagi ngulik Minna no Nihongo, target JLPT N3." },
-    ja: { when: "現在", t: "日本語を勉強中、日本へ", d: "『みんなの日本語』でJLPT N3を目指して勉強中。" } }
+  { hash: "HEAD", tag: "now", en: { when: "now", t: "Learning Japanese, English and cloud", d: "Minna no Nihongo toward JLPT N3, IELTS prep and cloud engineering. Open to relocating to Europe, the Middle East or Japan." },
+    id: { when: "sekarang", t: "Belajar Jepang, Inggris dan cloud", d: "Minna no Nihongo (target JLPT N3), persiapan IELTS, dan materi cloud engineering. Siap relokasi ke Eropa, Timur Tengah, atau Jepang." },
+    ja: { when: "現在", t: "日本語・英語・クラウドを勉強中", d: "『みんなの日本語』でJLPT N3、IELTS対策、クラウドエンジニアリングを学習中。ヨーロッパ・中東・日本への移住が可能です。" } }
 ];
