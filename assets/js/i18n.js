@@ -55,7 +55,7 @@ window.I18N = {
     "about.en": "English: B2 (EF SET 54/100)",
     "about.ja": "Japanese: beginner (Minna no Nihongo). JLPT N3: Jul 2027 (backup: Dec 2027)",
     "about.id": "Indonesian: native",
-    "about.avail": "Flutter mobile engineer, open to on-device AI/ML roles in Europe and Japan. Flexible start date. Requires visa sponsorship.",
+    "about.avail": "Flutter mobile engineer, open to on-device AI/ML roles in Europe, the Middle East, Malaysia, Singapore and Japan. Flexible start date. Requires visa sponsorship.",
     "contact.title": "CONTACT",
     "contact.sub": "Email me. English is fine. 日本語はまだ勉強中です。",
     "foot.ip": "Bapenda Jabar work is shown with the agency's permission and belongs to Bapenda Jabar. No source code or internal data here.",
@@ -122,7 +122,7 @@ window.I18N = {
     "about.en": "Inggris: B2 (EF SET 54/100)",
     "about.ja": "Jepang: masih pemula (Minna no Nihongo). JLPT N3: Juli 2027 (cadangan Des 2027)",
     "about.id": "Indonesia: bahasa ibu",
-    "about.avail": "Flutter mobile engineer, terbuka buat posisi on-device AI/ML di Eropa dan Jepang. Waktu mulai fleksibel. Butuh sponsor visa.",
+    "about.avail": "Flutter mobile engineer, terbuka buat posisi on-device AI/ML di Eropa, Timur Tengah, Malaysia, Singapura, dan Jepang. Waktu mulai fleksibel. Butuh sponsor visa.",
     "contact.title": "KONTAK",
     "contact.sub": "Email aja. Mau pake Indo atau Inggris, gas.",
     "foot.ip": "Karya di Bapenda Jabar ditampilin dengan izin instansi dan tetap punya Bapenda Jabar. Gak ada source code atau data internal di sini.",
@@ -189,7 +189,7 @@ window.I18N = {
     "about.en": "英語：B2（EF SET 54/100）",
     "about.ja": "日本語：初学者（『みんなの日本語』で勉強中）。JLPT N3：2027年7月受験予定（予備：12月）",
     "about.id": "インドネシア語：母語",
-    "about.avail": "ヨーロッパや日本でFlutterモバイルエンジニアとして働きたいと考えています（オンデバイスAI／MLの職種も歓迎）。入社時期は柔軟に対応できます。就労ビザのサポートが必要です。",
+    "about.avail": "ヨーロッパ・中東・マレーシア・シンガポール・日本でFlutterモバイルエンジニアとして働きたいと考えています（オンデバイスAI／MLの職種も歓迎）。入社時期は柔軟に対応できます。就労ビザのサポートが必要です。",
     "contact.title": "連絡先",
     "contact.sub": "メールでご連絡ください。今のところ英語でお願いします。",
     "foot.ip": "西ジャワ州歳入庁での仕事は、同庁の許可を得て紹介しています。権利は同庁にあります。ソースコードや内部データは載せていません。",
@@ -330,7 +330,7 @@ window.STORY = [
   { hash: "c9f1d04", tag: "hobby", en: { when: "Oct – Dec 2024", t: "Community Manager · Web3 Developer Indonesia", d: "Ran a developer community as a hobby, outside my day job." },
     id: { when: "Okt – Des 2024", t: "Community Manager · Web3 Developer Indonesia", d: "Ngurus komunitas developer buat hobi, di luar kerjaan utama." },
     ja: { when: "2024年10月〜12月", t: "コミュニティマネージャー・Web3 Developer Indonesia", d: "趣味として、本業の外で開発者コミュニティを運営。" } },
-  { hash: "HEAD", tag: "now", en: { when: "now", t: "Learning Japanese, English and cloud", d: "Minna no Nihongo toward JLPT N3, IELTS prep and cloud engineering. Open to relocating to Europe, the Middle East or Japan." },
-    id: { when: "sekarang", t: "Belajar Jepang, Inggris dan cloud", d: "Minna no Nihongo (target JLPT N3), persiapan IELTS, dan materi cloud engineering. Siap relokasi ke Eropa, Timur Tengah, atau Jepang." },
-    ja: { when: "現在", t: "日本語・英語・クラウドを勉強中", d: "『みんなの日本語』でJLPT N3、IELTS対策、クラウドエンジニアリングを学習中。ヨーロッパ・中東・日本への移住が可能です。" } }
+  { hash: "HEAD", tag: "now", en: { when: "now", t: "Learning Japanese, English and cloud", d: "Minna no Nihongo toward JLPT N3, IELTS prep and cloud engineering. Open to relocating to Europe, the Middle East, Malaysia, Singapore or Japan." },
+    id: { when: "sekarang", t: "Belajar Jepang, Inggris dan cloud", d: "Minna no Nihongo (target JLPT N3), persiapan IELTS, dan materi cloud engineering. Siap relokasi ke Eropa, Timur Tengah, Malaysia, Singapura, atau Jepang." },
+    ja: { when: "現在", t: "日本語・英語・クラウドを勉強中", d: "『みんなの日本語』でJLPT N3、IELTS対策、クラウドエンジニアリングを学習中。ヨーロッパ・中東・マレーシア・シンガポール・日本への移住が可能です。" } }
 ];
