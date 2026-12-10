@@ -1,0 +1,1302 @@
+{
+ "source": "snapshot",
+ "platform": "meta",
+ "key": "hire-me-meme-2026-12",
+ "fetchedAt": "2026-12-10T14:37:14.689Z",
+ "apiVersion": "v27.0",
+ "currency": "IDR",
+ "status": "active",
+ "period": {
+  "start": "2026-12-09",
+  "end": "2026-12-10"
+ },
+ "attribution": {
+  "setting": "1d_view_7d_click",
+  "label": "7-day click, 1-day view"
+ },
+ "campaign": {
+  "id": "120251179711570691",
+  "name": "Meme – Why hire me – v1",
+  "objective": "OUTCOME_TRAFFIC",
+  "status": "ACTIVE",
+  "effectiveStatus": "ACTIVE",
+  "buyingType": "AUCTION",
+  "start": "2026-12-09T15:40:17+07:00",
+  "end": "2026-12-11T23:00:00+07:00",
+  "budget": null,
+  "specialAdCategories": []
+ },
+ "adsets": [
+  {
+   "id": "120251179711590691",
+   "name": "MY+SG – HR interests – 25-50",
+   "status": "ACTIVE",
+   "effectiveStatus": "ACTIVE",
+   "optimizationGoal": "LANDING_PAGE_VIEWS",
+   "billingEvent": "IMPRESSIONS",
+   "bidStrategy": "LOWEST_COST_WITHOUT_CAP",
+   "destinationType": null,
+   "budget": {
+    "type": "daily",
+    "amount": 25000
+   },
+   "schedule": {
+    "start": "2026-12-09T15:40:17+07:00",
+    "end": "2026-12-11T23:00:00+07:00"
+   },
+   "attribution": "1-day click",
+   "learningStage": null,
+   "targeting": {
+    "countries": [
+     "MY",
+     "SG"
+    ],
+    "regions": [],
+    "cities": [],
+    "locationTypes": [
+     "frequently_in",
+     "home",
+     "recent"
+    ],
+    "excludedCountries": [],
+    "ageMin": 25,
+    "ageMax": 65,
+    "ageSuggestion": {
+     "min": 25,
+     "max": 55
+    },
+    "genders": [],
+    "locales": [
+     6,
+     24,
+     41
+    ],
+    "detailed": [
+     [
+      {
+       "type": "work_positions",
+       "name": "Talent manager"
+      },
+      {
+       "type": "work_positions",
+       "name": "IT Recruiter"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resources Recruiter (HR Recruiter)"
+      },
+      {
+       "type": "work_positions",
+       "name": "Talent Recruiter"
+      },
+      {
+       "type": "work_positions",
+       "name": "Senior Recruiter"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resources Coordinator (HR Coordinator)"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resource Specialist"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resources Consultant (HR Consultant)"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resources Assistant (HR Assistant)"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resources Manager (HR Manager)"
+      },
+      {
+       "type": "work_positions",
+       "name": "Human Resources Generalist (HR Generalist)"
+      },
+      {
+       "type": "work_positions",
+       "name": "Technical Recruiter"
+      }
+     ]
+    ],
+    "excluded": [],
+    "customAudiences": [],
+    "excludedCustomAudiences": [],
+    "advantageAudience": true,
+    "placements": {
+     "automatic": false,
+     "platforms": [
+      "facebook",
+      "instagram",
+      "whatsapp",
+      "threads"
+     ],
+     "positions": {
+      "facebook": [
+       "feed",
+       "right_hand_column",
+       "marketplace",
+       "story",
+       "biz_disco_feed",
+       "facebook_reels",
+       "profile_feed",
+       "notification"
+      ],
+      "instagram": [
+       "stream",
+       "story",
+       "reels",
+       "explore_home",
+       "profile_feed"
+      ],
+      "whatsapp": [
+       "status"
+      ],
+      "threads": [
+       "threads_stream"
+      ]
+     },
+     "devices": [
+      "mobile",
+      "desktop"
+     ]
+    }
+   },
+   "summary": [
+    {
+     "label": "Location:",
+     "items": [
+      "Malaysia",
+      "Singapore"
+     ]
+    },
+    {
+     "label": "Minimum age:",
+     "items": [
+      "25",
+      "Unknown age on WhatsApp: Included"
+     ]
+    },
+    {
+     "label": "Age:",
+     "items": [
+      "25-55"
+     ]
+    },
+    {
+     "label": "Language:",
+     "items": [
+      "English (US), English (UK) or Malay"
+     ]
+    },
+    {
+     "label": "Placements:",
+     "items": [
+      "on pages: Feed on desktop computers, Instagram feed, Instagram stories, Instagram profile feed, Instagram Explore home, Instagram reels, Instagram web feed, Instagram web stories, Instagram site stories, Instagram web Reels, Feed on mobile devices, Right column on desktop computers, Marketplace on desktop computers, Marketplace on mobile devices, Facebook stories on mobile devices, WhatsApp Status, Facebook profile feed on mobile devices, Facebook Business Explore on mobile devices, Facebook Reels, Threads feed or Facebook notifications"
+     ]
+    },
+    {
+     "label": "People who match:",
+     "items": [
+      "Job title: Talent manager, IT Recruiter, Human Resources Recruiter (HR Recruiter), Talent Recruiter, Senior Recruiter, Human Resources Coordinator (HR Coordinator), Human Resource Specialist, Human Resources Consultant (HR Consultant), Human Resources Assistant (HR Assistant), Human Resources Manager (HR Manager), Human Resources Generalist (HR Generalist) or Technical Recruiter"
+     ]
+    },
+    {
+     "label": "Advantage+ audience:",
+     "items": [
+      "On"
+     ]
+    }
+   ]
+  }
+ ],
+ "ads": [
+  {
+   "id": "120251179711580691",
+   "name": "Meme – Why hire me – v2 single",
+   "status": "ACTIVE",
+   "effectiveStatus": "ACTIVE",
+   "adsetId": "120251179711590691",
+   "creative": {
+    "id": "2038117436871272",
+    "format": "asset_feed",
+    "body": "Dear MY & SG companies: I build Flutter apps with on-device AI. See my work →",
+    "title": "Plz hire me 🙏",
+    "description": "Flutter dev · open to MY / SG",
+    "cta": "LEARN_MORE",
+    "link": "https://arsenius-portfolio.vercel.app/",
+    "urlTags": "lang=en&utm_source=meta&utm_medium=paid&utm_campaign=hireme",
+    "thumbnailUrl": "https://scontent-iad6-1.xx.fbcdn.net/v/t45.1600-4/948335693_122095138029583487_2223166159802077680_n.png?_nc_cat=103&_nc_map=urlgen_bucketless&ccb=1-7&_nc_ohc=zXkiTeUBCgoQ7kNvwFE2zHc&_nc_oc=AdoreDKuyW1Yqf9MHfuYD8AwHYBi8zTqDWNJeXAsk4EE8KjhWPxn_r1DptmwqQ94tiY&_nc_zt=1&_nc_ht=scontent-iad6-1.xx&edm=ANIILHsEAAAA&_nc_gid=Ev2z4tlJ6qJyXNPWvhdJfQ&_nc_tpa=Q5bMBQKGHw3f8HY87D7hl10qeD3ujMSf3Fg43OEBzAsNmf0W5PSEyfuQTJcc3I8v_5nzC1JY0EUhF3uSVA&stp=c0.5000x0.5000f_dst-emg0_p64x64_q75_tt6&ur=52f3c4&_nc_sid=58080a&oh=00_AQW_LXt5rsKv-RVzuR7vQhbGCOajFjmC1FefEksL_DFO6Q&oe=6B20726A",
+    "images": [
+     {
+      "hash": "ce281809d6b13973657d1546bb6f1e19",
+      "url": "https://scontent-iad6-1.xx.fbcdn.net/v/t45.1600-4/948335693_122095138029583487_2223166159802077680_n.png?stp=dst-jpg_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=d5bd00&_nc_ohc=zXkiTeUBCgoQ7kNvwFE2zHc&_nc_oc=AdoreDKuyW1Yqf9MHfuYD8AwHYBi8zTqDWNJeXAsk4EE8KjhWPxn_r1DptmwqQ94tiY&_nc_zt=1&_nc_ht=scontent-iad6-1.xx&edm=AJcBmwoEAAAA&_nc_gid=OCAqSqVACIMiGbApvPW6BA&_nc_tpa=Q5bMBQKSrFc101fLhV8mnq3gdpuf_5Kof7bGNmTE9dzEDayrVUkMiTPxr0rxjN1jdNMCJHouIpmziQAfng&oh=00_AQXxNZ9g520CSdz6e_dtfaEfh2CvLt0KGjR16xfpI8rtPQ&oe=6B20726A",
+      "placements": [],
+      "default": true,
+      "permalink": "https://www.facebook.com/ads/image/?d=AQI1QTRN0T5LdUE1kV6f-htEWnBOqARgNWt2jOuImtnaoZBfqHPSgFaOmmtt9kiXW0hOSExcxaEJqQ91pryBfycbA2DscYFjXgVviCZFo76Q3rq3NjHpVwMR2IaFD8V1uTL5pgfC3vce3w9jxETyz6Xp",
+      "width": 1080,
+      "height": 1080
+     },
+     {
+      "hash": "f97d558e698cc98e265a19e61fb7f5d9",
+      "url": "https://scontent-iad3-2.xx.fbcdn.net/v/t45.1600-4/946067241_122095139913583487_9017065332982025108_n.png?stp=dst-jpg_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=d5bd00&_nc_ohc=QMrRSLCoXGsQ7kNvwFVqykg&_nc_oc=AdrURMIfmAcTyUIp1AksWIUQQwmBS5gDbl6pWylcTW9yK-ffRYx_RC3fuSUFACnokRY&_nc_zt=1&_nc_ht=scontent-iad3-2.xx&edm=AJcBmwoEAAAA&_nc_gid=OCAqSqVACIMiGbApvPW6BA&_nc_tpa=Q5bMBQJ8ISK1a-7E3cs3Z6M8hzBHPtSP3OYUIGabJsfNDx4xf9Qhp55cbE7FKhINMO21ZD7n1svp5-nAjQ&oh=00_AQWu6CTiPBYc6qe6D5lZRQjKzd7IMIYKOy337bIRkBYabQ&oe=6B208B56",
+      "placements": [
+       "facebook story",
+       "facebook facebook_reels",
+       "instagram story",
+       "instagram reels",
+       "whatsapp"
+      ],
+      "default": false,
+      "permalink": "https://www.facebook.com/ads/image/?d=AQJw9Im9vAfKNjdlHtHZJMpQLDTkZR5DC39FT8T_GFes7NlPekYhvxpYTI64HFS5pJx7BeIGM1TpqLDEwgt5FQiVN9NouSFBCwLA5S-EgzI1YicPVtB69Z09PsWH_6TKQb6-IfFz_071v5dw1Z0n7qtF",
+      "width": 1080,
+      "height": 1920
+     },
+     {
+      "hash": "b56a2b36091f327c3c3472a4afaf449b",
+      "url": "https://scontent-iad3-2.xx.fbcdn.net/v/t45.1600-4/947383985_122095139193583487_4008423798757694152_n.png?stp=dst-jpg_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=d5bd00&_nc_ohc=TGt-z03k0ygQ7kNvwFLxXWW&_nc_oc=AdphjdL-MmIlhjOjImhOTpq-gcUAtY2RV65u4RENUFnkeyq-wcWa3Mj_4WLsZjS7Opc&_nc_zt=1&_nc_ht=scontent-iad3-2.xx&edm=AJcBmwoEAAAA&_nc_gid=OCAqSqVACIMiGbApvPW6BA&_nc_tpa=Q5bMBQIZxtXAEcPv_ICQ0EQf5DcDyBCfxqx-pt0JI0QYGGzgDQgmXuSyM_ROClf4slatka7Jqnp4bNze6A&oh=00_AQUX9JJUpY0-h6XpvU7O_TBDvf_hBWjVIeiERXTfmw2Srw&oe=6B208E14",
+      "placements": [
+       "facebook right_hand_column"
+      ],
+      "default": false,
+      "permalink": "https://www.facebook.com/ads/image/?d=AQLVAF97kJn5oQZRzSdujg4qwowxhdeyvV2LpI3Pio-Jv0Xm__dVWDgn_R_0Wy2b3yK0Rnit2I_VeiqNVgqSBunFJVMF0vGzVBGmwtRMlBLLlXwpCXkP6ElcOG7yhXH5wSLsDj917Gwm3f1MWTAUZL0G",
+      "width": 1200,
+      "height": 628
+     }
+    ],
+    "variants": {
+     "bodies": [
+      "Dear MY & SG companies: I build Flutter apps with on-device AI. See my work →"
+     ],
+     "titles": [
+      "Plz hire me 🙏"
+     ]
+    }
+   },
+   "rankings": {
+    "quality": "UNKNOWN",
+    "engagement": "UNKNOWN",
+    "conversion": "UNKNOWN"
+   },
+   "results": {
+    "spend": 30435,
+    "impressions": 1185,
+    "reach": 1079,
+    "clicks": 99,
+    "linkClicks": 71,
+    "lpv": 61,
+    "viewContent": 5,
+    "leads": 3,
+    "contacts": 0,
+    "actions": {
+     "link_click": 71,
+     "post_reaction": 2,
+     "offsite_content_view_add_20_s_calls": 5,
+     "landing_page_view": 61,
+     "onsite_web_lead": 3,
+     "omni_landing_page_view": 61,
+     "onsite_conversion.post_unlike": 1,
+     "post_engagement": 80,
+     "post_interaction_gross": 4,
+     "page_engagement": 80,
+     "onsite_web_view_content": 5,
+     "post_interaction_net": 3,
+     "onsite_web_app_view_content": 5,
+     "post": 2,
+     "view_content": 5,
+     "onsite_conversion.post_net_like": 1,
+     "lead": 3,
+     "offsite_content_view_add_meta_leads": 5,
+     "video_view": 5,
+     "offsite_conversion.fb_pixel_lead": 3,
+     "offsite_lead_add_20_s_calls": 3,
+     "omni_view_content": 5,
+     "offsite_conversion.fb_pixel_view_content": 5
+    }
+   }
+  }
+ ],
+ "totals": {
+  "spend": 30435,
+  "impressions": 1185,
+  "reach": 1079,
+  "clicks": 99,
+  "linkClicks": 70,
+  "lpv": 61,
+  "viewContent": 5,
+  "leads": 3,
+  "contacts": 0,
+  "actions": {
+   "link_click": 70,
+   "post_reaction": 2,
+   "offsite_content_view_add_20_s_calls": 5,
+   "landing_page_view": 61,
+   "onsite_web_lead": 3,
+   "omni_landing_page_view": 61,
+   "onsite_conversion.post_unlike": 1,
+   "post_engagement": 79,
+   "post_interaction_gross": 4,
+   "page_engagement": 79,
+   "onsite_web_view_content": 5,
+   "post_interaction_net": 3,
+   "onsite_web_app_view_content": 5,
+   "post": 2,
+   "view_content": 5,
+   "onsite_conversion.post_net_like": 1,
+   "lead": 3,
+   "offsite_content_view_add_meta_leads": 5,
+   "video_view": 5,
+   "offsite_conversion.fb_pixel_lead": 3,
+   "offsite_lead_add_20_s_calls": 3,
+   "omni_view_content": 5,
+   "offsite_conversion.fb_pixel_view_content": 5
+  },
+  "frequency": 1.098239,
+  "cpm": 25683.544304,
+  "cpp": 28206.672845,
+  "ctr": 8.35443,
+  "cpc": 307.424242,
+  "uniqueClicks": 82,
+  "uniqueCtr": 7.599629,
+  "linkCtr": 5.907173,
+  "uniqueLinkClicks": 64,
+  "costPerLinkClick": 434.785714,
+  "outboundClicks": 70,
+  "costPerAction": {
+   "offsite_content_view_add_20_s_calls": 6087,
+   "omni_view_content": 6087,
+   "offsite_lead_add_20_s_calls": 10145,
+   "video_view": 6087,
+   "post_engagement": 385.253165,
+   "view_content": 6087,
+   "lead": 10145,
+   "post_interaction_gross": 7608.75,
+   "link_click": 434.785714,
+   "page_engagement": 385.253165,
+   "offsite_content_view_add_meta_leads": 6087,
+   "omni_landing_page_view": 498.934426,
+   "onsite_web_lead": 10145,
+   "landing_page_view": 498.934426
+  }
+ },
+ "breakdowns": {
+  "country": [
+   {
+    "dims": {
+     "country": "MY"
+    },
+    "spend": 30089,
+    "impressions": 1180,
+    "reach": 1078,
+    "clicks": 99,
+    "linkClicks": 70,
+    "lpv": 61,
+    "viewContent": 5,
+    "leads": 3,
+    "contacts": 0,
+    "actions": {
+     "link_click": 70,
+     "post_reaction": 2,
+     "offsite_content_view_add_20_s_calls": 5,
+     "landing_page_view": 61,
+     "onsite_web_lead": 3,
+     "omni_landing_page_view": 61,
+     "onsite_conversion.post_unlike": 1,
+     "post_engagement": 79,
+     "post_interaction_gross": 4,
+     "page_engagement": 79,
+     "onsite_web_view_content": 5,
+     "post_interaction_net": 3,
+     "onsite_web_app_view_content": 5,
+     "post": 2,
+     "view_content": 5,
+     "onsite_conversion.post_net_like": 1,
+     "lead": 3,
+     "offsite_content_view_add_meta_leads": 5,
+     "video_view": 5,
+     "offsite_conversion.fb_pixel_lead": 3,
+     "offsite_lead_add_20_s_calls": 3,
+     "omni_view_content": 5,
+     "offsite_conversion.fb_pixel_view_content": 5
+    }
+   },
+   {
+    "dims": {
+     "country": "SG"
+    },
+    "spend": 346,
+    "impressions": 5,
+    "reach": 5,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   }
+  ],
+  "placement": [
+   {
+    "dims": {
+     "publisher_platform": "facebook",
+     "platform_position": "facebook_reels"
+    },
+    "spend": 2192,
+    "impressions": 87,
+    "reach": 85,
+    "clicks": 11,
+    "linkClicks": 8,
+    "lpv": 7,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {
+     "link_click": 8,
+     "post_reaction": 1,
+     "landing_page_view": 7,
+     "omni_landing_page_view": 7,
+     "post_engagement": 9,
+     "post_interaction_gross": 1,
+     "page_engagement": 9,
+     "post_interaction_net": 1,
+     "onsite_conversion.post_net_like": 1
+    }
+   },
+   {
+    "dims": {
+     "publisher_platform": "facebook",
+     "platform_position": "facebook_stories"
+    },
+    "spend": 194,
+    "impressions": 3,
+    "reach": 3,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "publisher_platform": "facebook",
+     "platform_position": "feed"
+    },
+    "spend": 29,
+    "impressions": 3,
+    "reach": 3,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "publisher_platform": "instagram",
+     "platform_position": "feed"
+    },
+    "spend": 341,
+    "impressions": 9,
+    "reach": 8,
+    "clicks": 4,
+    "linkClicks": 3,
+    "lpv": 2,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {
+     "link_click": 3,
+     "landing_page_view": 2,
+     "omni_landing_page_view": 2,
+     "post_engagement": 4,
+     "post_interaction_gross": 1,
+     "page_engagement": 4,
+     "post_interaction_net": 1,
+     "post": 1
+    }
+   },
+   {
+    "dims": {
+     "publisher_platform": "instagram",
+     "platform_position": "instagram_reels"
+    },
+    "spend": 27219,
+    "impressions": 1071,
+    "reach": 972,
+    "clicks": 84,
+    "linkClicks": 59,
+    "lpv": 52,
+    "viewContent": 5,
+    "leads": 3,
+    "contacts": 0,
+    "actions": {
+     "link_click": 59,
+     "post_reaction": 1,
+     "offsite_content_view_add_20_s_calls": 5,
+     "landing_page_view": 52,
+     "onsite_web_lead": 3,
+     "omni_landing_page_view": 52,
+     "onsite_conversion.post_unlike": 1,
+     "post_engagement": 66,
+     "post_interaction_gross": 2,
+     "page_engagement": 66,
+     "onsite_web_view_content": 5,
+     "post_interaction_net": 1,
+     "onsite_web_app_view_content": 5,
+     "post": 1,
+     "view_content": 5,
+     "onsite_conversion.post_net_like": 0,
+     "lead": 3,
+     "offsite_content_view_add_meta_leads": 5,
+     "video_view": 5,
+     "offsite_conversion.fb_pixel_lead": 3,
+     "offsite_lead_add_20_s_calls": 3,
+     "omni_view_content": 5,
+     "offsite_conversion.fb_pixel_view_content": 5
+    }
+   },
+   {
+    "dims": {
+     "publisher_platform": "instagram",
+     "platform_position": "instagram_stories"
+    },
+    "spend": 460,
+    "impressions": 12,
+    "reach": 12,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   }
+  ],
+  "ageGender": [
+   {
+    "dims": {
+     "age": "25-34",
+     "gender": "female"
+    },
+    "spend": 3204,
+    "impressions": 132,
+    "reach": 119,
+    "clicks": 15,
+    "linkClicks": 11,
+    "lpv": 12,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {
+     "link_click": 11,
+     "landing_page_view": 12,
+     "omni_landing_page_view": 12,
+     "post_engagement": 11,
+     "page_engagement": 11
+    }
+   },
+   {
+    "dims": {
+     "age": "25-34",
+     "gender": "male"
+    },
+    "spend": 18915,
+    "impressions": 755,
+    "reach": 681,
+    "clicks": 58,
+    "linkClicks": 38,
+    "lpv": 29,
+    "viewContent": 4,
+    "leads": 2,
+    "contacts": 0,
+    "actions": {
+     "link_click": 38,
+     "offsite_content_view_add_20_s_calls": 4,
+     "landing_page_view": 29,
+     "onsite_web_lead": 2,
+     "omni_landing_page_view": 29,
+     "post_engagement": 43,
+     "post_interaction_gross": 2,
+     "page_engagement": 43,
+     "onsite_web_view_content": 4,
+     "post_interaction_net": 2,
+     "onsite_web_app_view_content": 4,
+     "post": 2,
+     "view_content": 4,
+     "lead": 2,
+     "offsite_content_view_add_meta_leads": 4,
+     "video_view": 3,
+     "offsite_conversion.fb_pixel_lead": 2,
+     "offsite_lead_add_20_s_calls": 2,
+     "omni_view_content": 4,
+     "offsite_conversion.fb_pixel_view_content": 4
+    }
+   },
+   {
+    "dims": {
+     "age": "25-34",
+     "gender": "unknown"
+    },
+    "spend": 251,
+    "impressions": 9,
+    "reach": 9,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "age": "35-44",
+     "gender": "female"
+    },
+    "spend": 744,
+    "impressions": 37,
+    "reach": 35,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "age": "35-44",
+     "gender": "male"
+    },
+    "spend": 5551,
+    "impressions": 170,
+    "reach": 159,
+    "clicks": 23,
+    "linkClicks": 19,
+    "lpv": 18,
+    "viewContent": 1,
+    "leads": 1,
+    "contacts": 0,
+    "actions": {
+     "link_click": 19,
+     "offsite_content_view_add_20_s_calls": 1,
+     "landing_page_view": 18,
+     "onsite_web_lead": 1,
+     "omni_landing_page_view": 18,
+     "post_engagement": 21,
+     "page_engagement": 21,
+     "onsite_web_view_content": 1,
+     "onsite_web_app_view_content": 1,
+     "view_content": 1,
+     "lead": 1,
+     "offsite_content_view_add_meta_leads": 1,
+     "video_view": 2,
+     "offsite_conversion.fb_pixel_lead": 1,
+     "offsite_lead_add_20_s_calls": 1,
+     "omni_view_content": 1,
+     "offsite_conversion.fb_pixel_view_content": 1
+    }
+   },
+   {
+    "dims": {
+     "age": "35-44",
+     "gender": "unknown"
+    },
+    "spend": 132,
+    "impressions": 6,
+    "reach": 5,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "age": "45-54",
+     "gender": "female"
+    },
+    "spend": 250,
+    "impressions": 11,
+    "reach": 11,
+    "clicks": 1,
+    "linkClicks": 1,
+    "lpv": 1,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {
+     "link_click": 1,
+     "post_reaction": 1,
+     "landing_page_view": 1,
+     "omni_landing_page_view": 1,
+     "onsite_conversion.post_unlike": 1,
+     "post_engagement": 2,
+     "post_interaction_gross": 1,
+     "page_engagement": 2,
+     "post_interaction_net": 0,
+     "onsite_conversion.post_net_like": 0
+    }
+   },
+   {
+    "dims": {
+     "age": "45-54",
+     "gender": "male"
+    },
+    "spend": 971,
+    "impressions": 43,
+    "reach": 42,
+    "clicks": 1,
+    "linkClicks": 1,
+    "lpv": 1,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {
+     "link_click": 1,
+     "landing_page_view": 1,
+     "omni_landing_page_view": 1,
+     "post_engagement": 1,
+     "page_engagement": 1
+    }
+   },
+   {
+    "dims": {
+     "age": "45-54",
+     "gender": "unknown"
+    },
+    "spend": 22,
+    "impressions": 1,
+    "reach": 1,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "age": "55-64",
+     "gender": "female"
+    },
+    "spend": 12,
+    "impressions": 1,
+    "reach": 1,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "age": "55-64",
+     "gender": "male"
+    },
+    "spend": 238,
+    "impressions": 11,
+    "reach": 11,
+    "clicks": 1,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {
+     "post_reaction": 1,
+     "post_engagement": 1,
+     "post_interaction_gross": 1,
+     "page_engagement": 1,
+     "post_interaction_net": 1,
+     "onsite_conversion.post_net_like": 1
+    }
+   },
+   {
+    "dims": {
+     "age": "65+",
+     "gender": "male"
+    },
+    "spend": 132,
+    "impressions": 8,
+    "reach": 7,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "age": "65+",
+     "gender": "unknown"
+    },
+    "spend": 13,
+    "impressions": 1,
+    "reach": 1,
+    "clicks": 0,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   }
+  ],
+  "hourOfDay": [
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "00:00:00 - 00:59:59"
+    },
+    "spend": 603,
+    "impressions": 27,
+    "reach": 0,
+    "clicks": 1,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "01:00:00 - 01:59:59"
+    },
+    "spend": 287,
+    "impressions": 14,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "02:00:00 - 02:59:59"
+    },
+    "spend": 402,
+    "impressions": 15,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 1,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "03:00:00 - 03:59:59"
+    },
+    "spend": 333,
+    "impressions": 11,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "04:00:00 - 04:59:59"
+    },
+    "spend": 498,
+    "impressions": 20,
+    "reach": 0,
+    "clicks": 1,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "05:00:00 - 05:59:59"
+    },
+    "spend": 1178,
+    "impressions": 26,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "06:00:00 - 06:59:59"
+    },
+    "spend": 1311,
+    "impressions": 42,
+    "reach": 0,
+    "clicks": 3,
+    "linkClicks": 1,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "07:00:00 - 07:59:59"
+    },
+    "spend": 2075,
+    "impressions": 72,
+    "reach": 0,
+    "clicks": 5,
+    "linkClicks": 4,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "08:00:00 - 08:59:59"
+    },
+    "spend": 2173,
+    "impressions": 61,
+    "reach": 0,
+    "clicks": 7,
+    "linkClicks": 5,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "09:00:00 - 09:59:59"
+    },
+    "spend": 1358,
+    "impressions": 57,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "10:00:00 - 10:59:59"
+    },
+    "spend": 1121,
+    "impressions": 48,
+    "reach": 0,
+    "clicks": 1,
+    "linkClicks": 1,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "11:00:00 - 11:59:59"
+    },
+    "spend": 928,
+    "impressions": 43,
+    "reach": 0,
+    "clicks": 6,
+    "linkClicks": 4,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "12:00:00 - 12:59:59"
+    },
+    "spend": 1228,
+    "impressions": 64,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "13:00:00 - 13:59:59"
+    },
+    "spend": 1026,
+    "impressions": 44,
+    "reach": 0,
+    "clicks": 1,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "14:00:00 - 14:59:59"
+    },
+    "spend": 633,
+    "impressions": 39,
+    "reach": 0,
+    "clicks": 4,
+    "linkClicks": 3,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "15:00:00 - 15:59:59"
+    },
+    "spend": 645,
+    "impressions": 53,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 0,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "16:00:00 - 16:59:59"
+    },
+    "spend": 1070,
+    "impressions": 53,
+    "reach": 0,
+    "clicks": 10,
+    "linkClicks": 5,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "17:00:00 - 17:59:59"
+    },
+    "spend": 884,
+    "impressions": 61,
+    "reach": 0,
+    "clicks": 8,
+    "linkClicks": 5,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "18:00:00 - 18:59:59"
+    },
+    "spend": 1045,
+    "impressions": 49,
+    "reach": 0,
+    "clicks": 2,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "19:00:00 - 19:59:59"
+    },
+    "spend": 1511,
+    "impressions": 69,
+    "reach": 0,
+    "clicks": 4,
+    "linkClicks": 2,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "20:00:00 - 20:59:59"
+    },
+    "spend": 3341,
+    "impressions": 116,
+    "reach": 0,
+    "clicks": 12,
+    "linkClicks": 11,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "21:00:00 - 21:59:59"
+    },
+    "spend": 2614,
+    "impressions": 83,
+    "reach": 0,
+    "clicks": 10,
+    "linkClicks": 7,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "22:00:00 - 22:59:59"
+    },
+    "spend": 2546,
+    "impressions": 71,
+    "reach": 0,
+    "clicks": 5,
+    "linkClicks": 4,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   },
+   {
+    "dims": {
+     "hourly_stats_aggregated_by_advertiser_time_zone": "23:00:00 - 23:59:59"
+    },
+    "spend": 1625,
+    "impressions": 47,
+    "reach": 0,
+    "clicks": 5,
+    "linkClicks": 5,
+    "lpv": 0,
+    "viewContent": 0,
+    "leads": 0,
+    "contacts": 0,
+    "actions": {}
+   }
+  ]
+ },
+ "daily": [
+  {
+   "date": "2026-12-09",
+   "frequency": 1.03125,
+   "spend": 8990,
+   "impressions": 264,
+   "reach": 256,
+   "clicks": 24,
+   "linkClicks": 20,
+   "lpv": 17,
+   "viewContent": 1,
+   "leads": 1,
+   "contacts": 0,
+   "actions": {
+    "link_click": 20,
+    "offsite_content_view_add_20_s_calls": 1,
+    "landing_page_view": 17,
+    "onsite_web_lead": 1,
+    "omni_landing_page_view": 17,
+    "post_engagement": 24,
+    "post_interaction_gross": 1,
+    "page_engagement": 24,
+    "onsite_web_view_content": 1,
+    "post_interaction_net": 1,
+    "onsite_web_app_view_content": 1,
+    "post": 1,
+    "view_content": 1,
+    "lead": 1,
+    "offsite_content_view_add_meta_leads": 1,
+    "video_view": 3,
+    "offsite_conversion.fb_pixel_lead": 1,
+    "offsite_lead_add_20_s_calls": 1,
+    "omni_view_content": 1,
+    "offsite_conversion.fb_pixel_view_content": 1
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "frequency": 1.069686,
+   "spend": 21445,
+   "impressions": 921,
+   "reach": 861,
+   "clicks": 75,
+   "linkClicks": 50,
+   "lpv": 44,
+   "viewContent": 4,
+   "leads": 2,
+   "contacts": 0,
+   "actions": {
+    "link_click": 50,
+    "post_reaction": 2,
+    "offsite_content_view_add_20_s_calls": 4,
+    "landing_page_view": 44,
+    "onsite_web_lead": 2,
+    "omni_landing_page_view": 44,
+    "onsite_conversion.post_unlike": 1,
+    "post_engagement": 55,
+    "post_interaction_gross": 3,
+    "page_engagement": 55,
+    "onsite_web_view_content": 4,
+    "post_interaction_net": 2,
+    "onsite_web_app_view_content": 4,
+    "post": 1,
+    "view_content": 4,
+    "onsite_conversion.post_net_like": 1,
+    "lead": 2,
+    "offsite_content_view_add_meta_leads": 4,
+    "video_view": 2,
+    "offsite_conversion.fb_pixel_lead": 2,
+    "offsite_lead_add_20_s_calls": 2,
+    "omni_view_content": 4,
+    "offsite_conversion.fb_pixel_view_content": 4
+   }
+  }
+ ],
+ "warnings": []
+}

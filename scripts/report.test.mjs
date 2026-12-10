@@ -5,11 +5,17 @@ import { html, esc, when, dateRange, duration, money, pct, placementName, imageS
 import { renderSetup } from '../assets/js/report/setup.js';
 import { renderRaw, rawTables, toCsv } from '../assets/js/report/raw.js';
 import { renderIndex, summaryOf } from '../assets/js/report/list.js';
+import { analyse, wilson, sampleSize } from '../assets/js/report/rules.js';
+import { renderResults } from '../assets/js/report/results.js';
+import { renderEvaluation } from '../assets/js/report/evaluation.js';
 
 const json = p => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 const config = json('data/campaigns.json'), benchmarks = json('data/benchmarks.json');
 const entry = config.campaigns.find(c => c.key === 'hire-me-meme-2026-12');
 const snap = json(`data/snapshots/${entry.key}.json`);
+// The first snapshot, frozen, so refreshing data/snapshots doesn't change what the rule tests expect.
+const fixture = json(`scripts/fixtures/${entry.key}.json`);
+const base = { ...fixture, breakdowns: null, attribution: null, adsets: [{ ...fixture.adsets[0], learningStage: null }] };
 
 let failed = 0;
 function test(name, fn) {
@@ -121,6 +127,93 @@ test('campaign index', () => {
   has(s, [`?c=${entry.key}`, entry.title, 'landing page views', `${money(snap.totals.spend, snap.currency)} spent`]);
   assert.ok(String(renderIndex(config.campaigns, [{ key: entry.key, error: 'upstream_failed' }])).includes('unavailable right now'));
   assert.ok(String(renderIndex(config.campaigns, [])).includes('No results yet'));
+});
+
+const ids = (a, level) => a.insights.filter(i => i.level === level).map(i => i.id);
+const near = (v, want, tol, what) => assert.ok(Math.abs(v - want) <= tol, `${what}: ${v}, expected ${want} ± ${tol}`);
+const words = a => a.insights.map(i => `${i.title} ${i.what} ${i.next ?? ''}`).join(' ');
+
+test('Wilson interval and sample size', () => {
+  const ci = wilson(70, 1185), half = wilson(5, 10);
+  near(ci.low, 4.70, 0.01, 'low'); near(ci.high, 7.40, 0.01, 'high');
+  near(half.low, 23.66, 0.01, 'low'); near(half.high, 76.34, 0.01, 'high');
+  assert.equal(wilson(0, 0), null);
+  assert.deepEqual(wilson(12, 11), wilson(11, 11), 'more successes than tries are capped');
+  near(sampleSize(0.2, 0.25), 1030, 2, "Evan Miller's 20% → 25% example");
+});
+
+test('rules (a): this campaign', () => {
+  const a = analyse({ report: fixture, entry, benchmarks });
+  assert.equal(a.goal, 'lpv');
+  assert.deepEqual(ids(a, 'fix'), ['contact-gap', 'countries']);
+  assert.deepEqual(ids(a, 'works'), ['ctr', 'visit-rate', 'budget']);
+  assert.deepEqual(ids(a, 'note'), ['small-sample', 'placements', 'learning', 'fatigue', 'advantage', 'attribution', 'odd-rows', 'activation']);
+  assert.deepEqual(Object.fromEntries(a.levers.map(l => [l.key, l.status])),
+    { linkCtr: 'above', lpvRate: 'within', viewContentRate: 'none', leadsRate: 'unclear', contactsRate: 'none' });
+  assert.equal(a.plan.focus.key, 'contactsRate');
+  assert.equal(a.plan.size.lever.key, 'leadsRate', 'no contacts yet, so the test is sized on the lead rate');
+  near(a.plan.size.each, 1295, 2, 'visitors per version');
+  clean(words(a));
+  has(words(a), ['Malaysia got 99.6% of impressions', 'about 3.1× the 1.93% benchmark', '1.8% of impressions went to people aged 55 and over',
+    'Women 25–34 had 12 landing page views from 11 link clicks', '0 clicked email, LinkedIn or GitHub', 'between 1.7% and 13.5%']);
+});
+
+test('rules (b): a weak campaign', () => {
+  const weak = { ...base,
+    totals: { spend: 100000, impressions: 5000, reach: 2000, frequency: 2.5, linkClicks: 40, lpv: 18, viewContent: 0, leads: 0, contacts: 0 },
+    daily: [[20000, 12, 8], [20000, 10, 6], [30000, 10, 3], [30000, 8, 1]]
+      .map(([spend, linkClicks, lpv], i) => ({ date: `2026-12-0${i + 1}`, spend, impressions: 1250, linkClicks, lpv })) };
+  const a = analyse({ report: weak, entry, benchmarks });
+  assert.deepEqual(ids(a, 'fix'), ['ctr', 'visit-rate', 'contact-gap', 'fatigue', 'budget']);
+  assert.deepEqual(ids(a, 'works'), []);
+  assert.equal(a.insights.find(i => i.id === 'learning').title, 'These results come from the learning phase');
+  assert.equal(a.insights.find(i => i.id === 'contact-gap').title, 'No visitor got in touch');
+  assert.equal(a.plan.focus.key, 'linkCtr');
+  near(a.plan.size.each, 8342, 2, 'impressions per version');
+  assert.equal(a.plan.size.days, 14);
+  clean(words(a));
+});
+
+test('rules (c): a leads campaign', () => {
+  const leads = { ...base, campaign: { ...base.campaign, objective: 'OUTCOME_LEADS' }, daily: null,
+    adsets: [{ ...base.adsets[0], optimizationGoal: 'OFFSITE_CONVERSIONS' }],
+    totals: { spend: 60000, impressions: 3000, reach: 2500, frequency: 1.2, linkClicks: 90, lpv: 80, viewContent: 0, leads: 8, contacts: 2 } };
+  const e = { key: 'leads-test', budgetCap: 100000, pixelEvents: { leads: 'Sent the contact form', contacts: 'Clicked the WhatsApp button' } };
+  const a = analyse({ report: leads, entry: e, benchmarks });
+  assert.equal(a.goal, 'leads');
+  assert.deepEqual(a.kpis.map(k => k.label), ['Leads', 'Amount spent', 'Lead rate', 'Link CTR', 'Landing page view rate', 'Contact rate']);
+  assert.equal(a.kpis[0].value, '8');
+  assert.ok(!ids(a, 'fix').includes('contact-gap'), 'two contacts came in');
+  assert.ok(!a.insights.some(i => i.id === 'ctr'), 'no CTR benchmark for lead campaigns yet');
+  assert.equal(a.levers.find(l => l.key === 'leadsRate').status, 'within');
+  has(words(a), ['8 leads in the whole campaign']);
+  clean(words(a));
+});
+
+test('results and evaluation render the snapshot', () => {
+  const ctx = { report: snap, entry, benchmarks };
+  const s = String(renderResults(ctx)) + String(renderEvaluation(ctx));
+  clean(s);
+  has(s, ['Landing page views', 'Optimised for', 'Then, of the', 'What the data says', 'Where and who', 'Instagram Reels', 'Women',
+    'Day by day', 'Cost per landing page view', 'Above benchmark', 'MHI Media', 'not yet checked against the original report',
+    'Keep', 'Fix', 'Test next', 'The next test', 'Also worth doing', 'Sample size', 'An activation test, not brand building', 'href="#raw"']);
+  assert.ok(ctx.analysis, 'both tabs share one analysis');
+});
+
+test('rules (d): API down, snapshot with missing parts', () => {
+  const ctx = { report: { ...base, source: 'snapshot', daily: null, ads: base.ads.map(a => ({ ...a, creative: null })) }, entry, benchmarks,
+    apiError: 'token_expired' };
+  const s = [renderSetup, renderResults, renderEvaluation, renderRaw].map(f => String(f(ctx))).join('');
+  clean(s.replace(/<pre>[\s\S]*<\/pre>/, ''));
+  has(s, ['the access token expired', 'How the result was made', 'The next test']);
+  assert.ok(!s.includes('Where and who') && !s.includes('Day by day'), 'charts without data are left out');
+  const empty = { ...ctx, report: { ...ctx.report, totals: null } };
+  has(String(renderResults(empty)) + String(renderEvaluation({ ...empty })), ['No results yet', 'nothing to evaluate']);
+});
+
+test('rules: no results yet', () => {
+  const a = analyse({ report: { ...base, totals: null }, entry, benchmarks });
+  assert.deepEqual([a.kpis, a.insights, a.plan], [[], [], null]);
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

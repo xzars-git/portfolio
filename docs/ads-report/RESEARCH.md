@@ -50,16 +50,16 @@ Date: 2026-12-10. Purpose: the evidence for the theory section (section 5), the 
   - [WordStream: Facebook learning phase](https://wordstream.com/blog/facebook-learning-phase)
 - **Use:**
   - A rule: if optimisation events are below 50 in 7 days, add an insight: "results are from the learning phase, so they are unstable".
-  - Our test: 54 LPV in about 2 days, so it plausibly exited learning. This needs the ad set `learning_stage_info` (see A3).
+  - Our test: 61 LPV in 2 days (snapshot of 10 Dec), so it plausibly exited learning. Meta returned no `learning_stage_info` for the ad set (see A3), so the report calls this an estimate.
 
 ### T5. Ad fatigue and frequency
 - **What it says:** when the same people see an ad too often, CTR falls and cost per result rises.
-  - Ads Manager can label an ad "Creative limited" or "Creative fatigue". These labels compare the ad's cost per result with its own history (S).
-  - There is no official frequency cutoff. Practitioner rules of thumb are about 2.5 for cold audiences and about 5 for retargeting (S).
+  - Ads Manager can label an ad "Creative limited" or "Creative fatigue". Both compare the ad's cost per result with its own past. "Creative fatigue" means it is at least 2× its past level, and "Creative limited" means it is higher, but less than 2× (S, checked 2026-12-10).
+  - There is no frequency cutoff. The Jon Loomer page says no frequency is good or bad in itself. (An earlier draft of these notes said "about 2.5 for cold audiences". The cited page doesn't support that, so it was removed.)
 - **Sources:**
   - [Jon Loomer: creative fatigue](https://www.jonloomer.com/creative-fatigue-meta-ads/) (S)
   - [Jon Loomer pubcast: frequency is not your problem](https://pubcast.jonloomer.com/frequency-is-not-your-problem/) (S)
-- **Use:** a frequency warning only when it is **combined** with a falling daily CTR (needs `time_increment=1` data). Never warn on frequency alone.
+- **Use:** with 3 or more days of data, flag fatigue when the cost per result in the later days is at least 2× the earlier days (Meta's own definition). Frequency alone is described, never judged.
 
 ### T6. Attribution windows
 - **What it says:** a conversion is credited to the ad if it happens within the window. Meta's default is **7-day click + 1-day view**, plus a 1-day engage-through.
@@ -103,8 +103,9 @@ Date: 2026-12-10. Purpose: the evidence for the theory section (section 5), the 
 | Traffic CPC | $0.60 (2026) | Same | US. Not comparable with MY/SG in IDR. Show it as context only. |
 | Learning phase exit | 50 optimisation events / 7 days | T4 | **verify** on Meta's Help Center |
 | Landing page conversion | median about 3–6% | [Unbounce Conversion Benchmark](https://unbounce.com/?p=78503) (P) | For the lead-rate rule |
+| Landing page views ÷ link clicks | median 84.5%, middle half 75.2–90.3% | [MHI Media: Meta Ads Funnel Benchmarks 2026](https://mhigrowthengine.com/blog/meta-ads-funnel-benchmarks-2026/) (S, agency data) | 60 direct-to-consumer ecommerce brands, 8 Jan–7 Sep 2026, published 31 Oct 2026. Shops, not portfolio sites. Checked 2026-12-10. For the LPV-rate rule (T3). |
 
-**Action:** the current code uses "typical ~1%" for link CTR. Change it to read benchmarks from `benchmarks.json`, with the source and year shown in the tooltip.
+**Done (phase 3):** `rules.js` reads every benchmark from `benchmarks.json`, and each card and insight names its source. Unverified ones say so on the page.
 
 ---
 

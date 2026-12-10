@@ -9,6 +9,8 @@ const part = v => (v instanceof Safe ? v.s : Array.isArray(v) ? v.map(part).join
 export const html = (strings, ...vals) => new Safe(strings.reduce((out, s, i) => out + s + (i < vals.length ? part(vals[i]) : ''), ''));
 // Only http(s) links reach an href.
 export const href = u => (/^https?:\/\//i.test(u || '') ? u : null);
+// An external link, or plain text when the URL isn't http(s).
+export const link = (u, text) => (href(u) ? html`<a href="${href(u)}" target="_blank" rel="noopener">${text}</a>` : text);
 // A definition list from [label, value] pairs. Pairs without a value are left out.
 export const kv = pairs => html`<dl class="kv">${pairs.filter(p => p && p[1] != null && p[1] !== '')
   .map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`;
@@ -23,6 +25,11 @@ export function money(v, currency) {
   if (currency === 'IDR') return `Rp${num(v)}`;
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v); }
   catch { return `${currency} ${num(v, 2)}`; }
+}
+// A benchmark's value: "1.93%", "3–6%", "$0.60" or "50 optimisation events in 7 days".
+export function benchValue(b) {
+  if (Array.isArray(b.value)) return `${b.value.join('–')}${b.unit === '%' ? '%' : ` ${b.unit}`}`;
+  return b.unit === '%' ? `${b.value}%` : /^[A-Z]{3}$/.test(b.unit) ? money(b.value, b.unit) : `${b.value} ${b.unit}`;
 }
 export const fmt = (kind, v, currency) => (kind === 'money' ? money(v, currency) : kind === 'pct' ? pct(v)
   : kind === 'dec' ? num(v, 2) : kind === 'int' ? num(v) : v ?? '—');

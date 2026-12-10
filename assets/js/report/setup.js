@@ -1,5 +1,5 @@
 // Section 1, Setup: the goal, the settings Meta ran with, the audience, the placements, the ad itself and the decisions behind it.
-import { html, href, kv, money, num, fmt, when, duration, sentence, label, statusLabel, OBJECTIVES, GOALS, BILLING, BIDS, LEARNING,
+import { html, href, link, kv, money, num, fmt, benchValue, when, duration, sentence, label, statusLabel, OBJECTIVES, GOALS, BILLING, BIDS, LEARNING,
   DETAILED_TYPES, FORMATS, METRICS, PIXEL_EVENTS, platformName, positionName, placementName, countryName, genderName, imageSources } from './format.js';
 
 // See-Think-Do-Care stage → the matching AIDA step.
@@ -8,7 +8,6 @@ const OPS = { '>=': '≥', '<=': '≤', '>': '>', '<': '<', '=': '=' };
 const RATIOS = [['1:1', 1], ['4:5', 0.8], ['9:16', 0.5625], ['1.91:1', 1.91], ['16:9', 16 / 9]];
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const age = n => (n >= 65 ? '65+' : n);
-const link = (u, text) => (href(u) ? html`<a href="${href(u)}" target="_blank" rel="noopener">${text}</a>` : text);
 const budgetText = (b, cur) => `${money(b.amount, cur)} ${b.type === 'daily' ? 'per day' : 'in total'}`;
 const schedule = (start, end) => html`${when(start)} → ${end ? when(end) : 'no end date'}`;
 
@@ -42,10 +41,6 @@ function criterion(c, r, bm) {
     ${b ? html`<small>Benchmark: ${b.label}${b.region ? ` (${b.region})` : ''}. Source: ${link(b.url, b.source)}${
       b.verified === false ? ', not yet checked against the original report' : ''}.</small>` : ''}
     ${c.note ? html`<small>${c.note}</small>` : ''}</li>`;
-}
-function benchValue(b) {
-  if (Array.isArray(b.value)) return `${b.value.join('–')}${b.unit === '%' ? '%' : ` ${b.unit}`}`;
-  return b.unit === '%' ? `${b.value}%` : /^[A-Z]{3}$/.test(b.unit) ? money(b.value, b.unit) : `${b.value} ${b.unit}`;
 }
 
 function campaign(r, e) {
@@ -120,7 +115,7 @@ function advantage(t) {
   return html`<div class="card note"><h4>Advantage+ audience was on</h4>
     <p>Meta treated ${soft.length ? soft.join(' and ') : 'the audience settings'} as suggestions, not limits.
     Only the location and the minimum age${t.ageMin ? ` (${t.ageMin})` : ''} were fixed, so the ad could reach anyone there who was old enough.
-    <a href="#raw">See who actually saw it in the raw data</a>.</p></div>`;
+    <a href="#results">See who actually saw it in the results</a>.</p></div>`;
 }
 
 function placements(p) {

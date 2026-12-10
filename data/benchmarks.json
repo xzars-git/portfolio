@@ -25,6 +25,17 @@
     }
   },
   "ALL": {
+    "lpvRate": {
+      "value": [75.2, 90.3],
+      "unit": "%",
+      "label": "Landing page views ÷ link clicks, middle half of 60 brands (median 84.5%)",
+      "source": "MHI Media, Meta Ads Funnel Benchmarks 2026",
+      "url": "https://mhigrowthengine.com/blog/meta-ads-funnel-benchmarks-2026/",
+      "year": 2026,
+      "region": null,
+      "note": "60 direct-to-consumer ecommerce brands on Facebook and Instagram, 8 Jan to 7 Sep 2026. Shops, not portfolio sites, so treat it as context.",
+      "verified": true
+    },
     "learningPhase": {
       "value": 50,
       "unit": "optimisation events in 7 days",
