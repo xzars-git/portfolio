@@ -36,7 +36,8 @@ One report system that:
 
 ## 4. Information architecture
 - `/ads/` → **campaign index** (cards: name, platform, status, spend, headline result). The old `/ads-report.html` redirects here in phase 6.
-- `/ads/?c=<campaignKey>#<tab>` → the report, with sticky tabs: **1 Setup · 2 Results · 3 Evaluation · 4 Raw data · 5 Theory**.
+- `/ads/?c=<campaignKey>#<tab>` → the report, with sticky tabs: **1 Setup · 2 Results · 3 Evaluation · 4 Theory · 5 Raw data**.
+- `#<any id>` (an insight `#ins-<id>`, a theory card `#theory-t1`, `#next-test`) opens the tab that holds it and scrolls to it.
 - Floating LIVE button and footer link (already live) → index.
 
 ### Section 1: Setup & Goal
@@ -73,23 +74,23 @@ One report system that:
 - **Next-test plan:** one hypothesis, one variable, the required sample size per version (from T8, for a 50% lift at 95% confidence and 80% power), and a cost estimate = 2 × sample size × this campaign's cost per unit (impression, click or visit).
 - **Cross-platform comparison** (if the campaign has a `compareWith` key, for example the TikTok Promote manual entry).
 
-### Section 4: Raw data
+### Section 5: Raw data
 - A table of **every** field the API returned: totals, each `actions[]` type, each breakdown row, and each day.
 - Column headers show the Meta field name and the friendly name, with a tooltip.
 - Download **CSV** and **JSON**. A "fetched at", attribution and API version stamp.
 
-### Section 5: Theory
-- Cards T1–T9 from RESEARCH.md. Each card has: the idea in 2 lines, "how it shows up in this campaign" (live numbers inserted), and source links with P/S labels.
-- Insights and evaluation items link to these cards, and these cards link back to the insights.
+### Section 4: Theory (as built in phase 5, `assets/js/report/theory.js`)
+- Cards T1–T9. Each card has: the idea, how the report uses it, "In this campaign" (a live line: the AIDA steps with counts, the See-Think-Do-Care stage of the objective, the funnel rates, the likely ranges and test size, or else the finding of the first insight that cites it), "Used in" links to those insights, and sources labelled **Primary** or **Summary**.
+- Insight cards have `id="ins-<id>"`, and their theory chips link to `#theory-t<n>`. The "Sample size" card also links to `#next-test`.
+- A "Benchmarks" list at the end shows every benchmark the rules compare against, with its source and note.
+- Every source was checked on 2026-12-11. A source without a `checked` date shows "Not yet checked against the original page".
 
-## 5. Glossary / tooltip system
-- `assets/js/report/glossary.js` exports `{ key: { term, plain, formula?, why, apiField?, theory? } }`.
-- **Markup:**
-  - The renderer outputs `<button class="term" data-term="ctr" aria-describedby="tip-ctr">CTR</button>`.
-  - One shared popover (`role="tooltip"`). It opens on hover, focus or tap, and closes with Esc, a click outside, or scrolling.
-  - It must work with touch and keyboard.
-- **Auto-annotation:** static prose in templates uses `{{ctr}}` placeholders. Free text from JSON notes is scanned for known terms (first match per paragraph only, to avoid clutter).
-- **Test:** `scripts/report.test.mjs` scans the rendered HTML strings and all JSON notes. It fails if a term from `TERMS_REQUIRING_TOOLTIP` appears without markup, or if markup references a missing key.
+## 5. Glossary / tooltip system (as built in phase 4)
+- `assets/js/report/glossary.js` exports `TERMS` (`{ key: { term, plain, re, formula?, why?, field?, theory? } }`, about 57 terms) and `annotateHtml(html)`.
+- **Auto-annotation:** `app.js` passes every tab's rendered HTML through `annotateHtml`. It marks the first match of each term per block (paragraph, list item, cell, heading); when matches overlap, the longest wins. It never marks inside links, buttons, code, `pre`, `summary`, chart rows or anything with `data-plain`.
+- **Markup:** `<button type="button" class="term" data-term="key" aria-describedby="term-tip">`.
+- **Popover (`assets/js/report/popover.js`):** one shared `#term-tip` (`role="tooltip"`). Hover or focus shows it; a click or tap pins it; a second tap, a click outside or Esc closes it; resizing hides it. Terms with a `theory` id add "More in the Theory tab: <name>". That line is text, not a link: a tooltip must not hold interactive content, and keyboard focus can't reach it.
+- **Test:** `scripts/report.test.mjs` renders every tab for four reports and checks them with an independent scanner. It fails if a term appears in a block without its button, if a button points to a missing definition, or if a button ends up inside a link, button or code.
 
 ## 6. Data and configuration (the reuse contract)
 
@@ -198,3 +199,13 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 1. Should the index show ended campaigns forever, or archive them after N days? (Default: show them all.)
 2. Do we need ID/JA translations for the report? (Default: later.)
 3. Should we add a system-user token once a business portfolio exists? (Recommended before applying in the UAE.)
+
+## 13. Engineering and security decisions
+- **Architecture:** a static site plus one serverless function (`api/meta.mjs`). Rendering and rules are pure ES modules with no DOM, so the page and the tests run the same code. `app.js` (loading, tabs, router, downloads) and `popover.js` are the only DOM code. No build step and no npm dependencies: nothing to update or audit. `<link rel="modulepreload">` loads every module in parallel; a test keeps that list complete.
+- **Safe rendering:** every value goes through the `html` tagged template, which escapes it. `raw()` is only for the page's own HTML. Links pass `href()`, which allows only http(s).
+- **Errors:** the page tries the live API (15 s timeout) and falls back to the saved snapshot with a badge that says so. Each tab renders inside its own try/catch, so one broken tab doesn't take down the others. The API returns generic error codes, never Meta's messages.
+- **API use:** see §7. Allowlisted campaigns only; exact URLs so the CDN cache can't be bypassed; one jittered retry for transient errors only; a cooldown after a rate limit, or earlier when Meta's usage headers reach 90%; `fbtrace_id` in logs; `appsecret_proof` when `META_APP_SECRET` is set.
+- **Headers (`vercel.json`):** every route gets `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` and a `Permissions-Policy`. `/ads/` gets a CSP: scripts only from the site, plus the inline theme script by its sha256 hash. Styles allow `'unsafe-inline'`, because chart widths are data-driven `style` attributes; the values are escaped numbers, and scripts stay strict. The CSP was shipped as Report-Only first, checked on production, then enforced. `/api/` gets `default-src 'none'`. The main portfolio page has no CSP yet: it loads the Meta Pixel and inline scripts, so that is its own task.
+- **Guards in the tests:** the CSP hash must match every inline script in `ads/index.html`; no inline event handlers; no Meta token, `act_` ID or `account_id` in any public file (snapshots are committed by hand).
+- **CI:** GitHub Actions runs the three test scripts on Node 22 for every push and pull request, with actions pinned to commit SHAs and a read-only token.
+- **Not done, on purpose:** per-IP rate limiting in code (the CDN cache and the cooldown already cap Meta calls; a Vercel WAF rule is the right tool if abuse shows up).

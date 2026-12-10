@@ -1,96 +1,91 @@
 # Ads Report: research notes
 
 Date: 2026-12-10. Purpose: the evidence for the theory section (section 5), the benchmarks in the rule engine, and the Meta API fields.
-**Confidence:** **P** = primary source (the author or the platform), **S** = secondary summary. Anything marked **verify** must be checked against the primary page before it is published.
+**Confidence:** **P** = primary source (the author or the platform), **S** = secondary summary. Every claim used on the page was checked against its source in phase 5 (2026-12-11). Corrections are noted where they were made.
 
 ---
 
 ## 1. Theories for section 5
 
+The cards themselves live in `assets/js/report/theory.js` (Theory tab). Every source below was opened and checked on **2026-12-11**
+unless another date is given. Pages that could not be opened were dropped, not kept as unchecked.
+
 ### T1. AIDA (Attention → Interest → Desire → Action)
 - **What it says:** an ad moves people through 4 steps. A good ad wins attention first, then interest, then desire, and then asks for one action.
-- **Attribution (important to state honestly):**
-  - It is usually credited to E. St. Elmo Lewis (around 1898). That credit became common after E. K. Strong's 1925 book.
-  - A 2024 paper (Iwamoto, *Japan Marketing History Review*) argues the evidence for Lewis is weak, and it credits Arthur F. Sheldon.
-  - The report should say "commonly attributed to Lewis; origin disputed".
+- **Origin (stated honestly on the page):**
+  - Commonly attributed to E. St. Elmo Lewis. Wikipedia (S) notes that an earlier three-step formula appeared anonymously in *Printers' Ink* in 1898, and that the acronym AIDA first appeared in 1921.
+  - Akinori Iwamoto (2024), *The origin of AIDA*, Japan Marketing History Review 3(2), pp. 150–166 (P): the evidence for Lewis is weak; Frank H. Dukesmith and Arthur Frederick Sheldon formulated it.
 - **Sources:**
-  - [Wikipedia: AIDA (marketing)](https://en.wikipedia.org/wiki/AIDA_(marketing)) (S)
   - [Iwamoto 2024, J-STAGE](https://www.jstage.jst.go.jp/article/jmhr/3/2/3_150/_article/-char/en) (P, academic)
-- **Use in the report:** map metrics to steps:
-  - Attention = impressions and thumb-stop (CTR)
-  - Interest = link clicks
-  - Desire = landing page views and time on page
-  - Action = Lead or Contact
+  - [Wikipedia: AIDA (marketing)](https://en.wikipedia.org/wiki/AIDA_(marketing)) (S)
+- **Use in the report:** Attention = impressions, Interest = link clicks, Desire = landing page views, Action = leads or contacts.
 
-### T2. See–Think–Do–Care (Avinash Kaushik, 2013)
+### T2. See–Think–Do–Care (Avinash Kaushik)
 - **What it says:** group your audience by intent, not by funnel position.
-  - **See:** everyone who could care.
-  - **Think:** people considering a choice.
-  - **Do:** people ready to act.
-  - **Care:** existing customers.
-  - Each stage needs different content and different metrics.
-- **Sources:**
-  - [Kaushik, Occam's Razor blog](https://www.kaushik.net/avinash/see-think-do-care-win-content-marketing-measurement/) (P, **verify** the stage definitions)
-  - [Oklahoma State open textbook chapter](https://open.library.okstate.edu/introtosocialmedia/chapter/winning-combo-content-marketing-and-measurement-the-see-think-do-care-framework/) (S)
-- **Use:** classify each campaign's objective. For example, a recruiter test = **See/Think**, so judge it on CTR and LPV, not on hires.
+  - **See:** the largest addressable qualified audience, with no commercial intent yet.
+  - **Think:** weak commercial intent.
+  - **Do:** strong commercial intent, close to buying.
+  - **Care:** customers who bought more than once (no fixed number).
+  - Each stage needs its own content and its own metrics.
+- **Source:** [Kaushik, Occam's Razor, 6 Jul 2015](https://www.kaushik.net/avinash/see-think-do-care-win-content-marketing-measurement/) (P). The Oklahoma State textbook chapter returned 403 and was dropped.
+- **Use:** classify each campaign's objective. For example, a traffic campaign = **See/Think**, so judge it on link clicks and landing page views, not on hires. The objective → stage mapping is this report's own reading.
 
 ### T3. Marketing funnel (TOFU / MOFU / BOFU)
-- **What it says:** the classic narrowing funnel: awareness → consideration → conversion. Every step loses people.
-- **Source:** [PushON: See Think Do Care vs the funnel](https://www.pushon.co.uk/blog/see-think-do-care-vs-the-marketing-funnel) (S)
-- **Use:** the drop-off chart in section 2 and the "metric tree".
+- **What it says:** the classic narrowing funnel. Every step loses people.
+- **Sources:**
+  - [PushON (11 Jan 2022): See Think Do Care vs the funnel](https://www.pushon.co.uk/blog/see-think-do-care-vs-the-marketing-funnel) (S). It uses its own stage names (interest, intent and evaluation, purchase).
+  - The MHI Media funnel benchmarks, see §2 (S).
+- **Use:** the chain in Results, and the step the next test goes to.
 
 ### T4. Meta learning phase
-- **What it says:**
-  - After launch or a significant edit, delivery is unstable while Meta "learns".
-  - An ad set exits the phase after about **50 optimisation events within 7 days**. Below that, it shows **Learning limited**.
-  - Significant edits (audience, creative, optimisation event, budget changes of more than about 20%) reset learning.
-- **Sources (all S, the official page wasn't reached in search, so **verify**):**
-  - Official page to verify: Meta Business Help Center, "About the learning phase"
-  - [Jon Loomer: 10 or 50 events?](https://www.jonloomer.com/learning-phase/)
-  - [WordStream: Facebook learning phase](https://wordstream.com/blog/facebook-learning-phase)
-- **Use:**
-  - A rule: if optimisation events are below 50 in 7 days, add an insight: "results are from the learning phase, so they are unstable".
-  - Our test: 61 LPV in 2 days (snapshot of 10 Dec), so it plausibly exited learning. Meta returned no `learning_stage_info` for the ad set (see A3), so the report calls this an estimate.
+- **What it says (Meta, P):**
+  - After a new ad set or a significant edit, the delivery system explores how to deliver it, so results are less stable and the CPA is usually higher.
+  - Ad sets usually exit after about 50 results in the week after the last significant edit. Otherwise the status is **Learning limited**.
+  - Meta advises against frequent budget changes, which can restart learning. This page gives **no % threshold**. (An earlier draft said "more than about 20%". That came from secondary sources and was removed.)
+- **Source:** [Meta Business Help Center: About the learning phase](https://www.facebook.com/business/help/112167992830700) (P). The Jon Loomer page returned 403 and was dropped.
+- **Use:** if results are below 50 in the first 7 days, the insight says the results come from the learning phase. When Meta reports `learning_stage_info`, that wins; otherwise the report labels its estimate.
 
 ### T5. Ad fatigue and frequency
-- **What it says:** when the same people see an ad too often, CTR falls and cost per result rises.
-  - Ads Manager can label an ad "Creative limited" or "Creative fatigue". Both compare the ad's cost per result with its own past. "Creative fatigue" means it is at least 2× its past level, and "Creative limited" means it is higher, but less than 2× (S, checked 2026-12-10).
-  - There is no frequency cutoff. The Jon Loomer page says no frequency is good or bad in itself. (An earlier draft of these notes said "about 2.5 for cold audiences". The cited page doesn't support that, so it was removed.)
+- **What it says:** when the same people see an ad too often, they engage less and cost per result rises.
+  - **Meta (P):** Ads Manager shows **Creative limited** when cost per result is higher than for ads you ran in the past but less than twice as much, and **Creative fatigue** at twice or more. Meta compares with **past ads**, and also counts exposures of the same image or video in other campaigns.
+  - There is no frequency cutoff. Jon Loomer (S) advises against relying on a fixed threshold without context.
 - **Sources:**
-  - [Jon Loomer: creative fatigue](https://www.jonloomer.com/creative-fatigue-meta-ads/) (S)
-  - [Jon Loomer pubcast: frequency is not your problem](https://pubcast.jonloomer.com/frequency-is-not-your-problem/) (S)
-- **Use:** with 3 or more days of data, flag fatigue when the cost per result in the later days is at least 2× the earlier days (Meta's own definition). Frequency alone is described, never judged.
+  - [Meta: About creative fatigue recommendations](https://www.facebook.com/business/help/1346816142327858) (P)
+  - [Jon Loomer (15 Sep 2025): creative fatigue](https://www.jonloomer.com/creative-fatigue-meta-ads/) (S)
+  - [Jon Loomer pubcast (24 Sep 2025): frequency is not your problem](https://pubcast.jonloomer.com/frequency-is-not-your-problem/) (S)
+- **Use:** with 3 or more days of data, flag fatigue when the cost per result in the later days is at least 2× the earlier days. This applies Meta's 2× line to the ad's own days, and the insight says so. Frequency alone is described, never judged.
 
 ### T6. Attribution windows
-- **What it says:** a conversion is credited to the ad if it happens within the window. Meta's default is **7-day click + 1-day view**, plus a 1-day engage-through.
-  - Reported (S, **verify**): from January 2026, the Insights API no longer returns the 7-day and 28-day view windows.
+- **What it says (Meta, P):** for website and in-store conversions, the standard settings are click-through 1 or 7 days after a **link** click, view-through 1 day after an impression, and engage-through 1 day after a non-link click (or a 5-second video play).
+  - Jon Loomer (S, 10 Mar 2026): the default is 7-day click, 1-day engage-through and 1-day view. 28-day click is no longer available for optimisation. In March 2026, click-through was redefined as link clicks only.
+  - **Removed:** an earlier draft said "from January 2026 the Insights API no longer returns the 7-day and 28-day view windows". No source supports it (checked: Jon Loomer, the Graph API changelog and the Marketing API changelog), so it is gone.
 - **Sources:**
+  - [Meta: About attribution models and settings](https://www.facebook.com/business/help/460276478298895) (P)
   - [Jon Loomer: Meta ads attribution 2026](https://www.jonloomer.com/meta-ads-attribution-2026/) (S)
-  - [Coupler docs: attribution settings](https://docs.coupler.io/sources/category/ppc/facebook-ads/best-practices/how-to-define-attribution-settings-for-meta-ads-report) (S)
-- **Use:** always show the attribution setting next to conversion numbers. Add a caveat: "view-through conversions may include people who never clicked".
+- **Use:** always show the attribution setting next to conversion numbers, and say that a view window can count people who never clicked.
 
 ### T7. Message match (ad ↔ landing page)
-- **What it says:** the landing page headline and design should repeat the ad's promise. A mismatch makes people leave.
+- **What it says:** the landing page should repeat the ad's offer and wording. If visitors can't find what the ad promised, they leave. Unbounce adds that a purely visual mismatch generally won't stop a conversion, and Leadpages says it doesn't mean robotic keyword repetition.
 - **Sources:**
-  - [Unbounce: why your landing page didn't convert](https://unbounce.com/landing-pages/why-your-landing-page-didnt-convert/) (P, Unbounce)
-  - [Leadpages: message match](https://leadpages.com/blog/landing-page-message-match) (S)
-- **Use:** evaluation rule. If the LPV rate is high but the lead rate is low, suggest a landing page that matches the meme's promise ("hire me" → a Contact CTA above the fold).
+  - [Unbounce (Amy Hebdon, 15 May 2019): why your landing page didn't convert](https://unbounce.com/landing-pages/why-your-landing-page-didnt-convert/) (P, the author's own article)
+  - [Leadpages (29 Jun 2026): message match](https://leadpages.com/blog/landing-page-message-match) (S)
+- **Use:** if the LPV rate is high but contacts are low, suggest a page that repeats the ad's promise ("hire me") with one contact button above the fold.
 
 ### T8. Sample size and significance
-- **What it says:** small samples give noisy rates. Decide the sample size **before** comparing variants, and don't stop a test as soon as it "looks" significant (the peeking problem). The common standard is 95% confidence and 80% power.
+- **What it says:** small samples give noisy rates. Fix the sample size **before** the test, because repeated significance testing ("peeking") increases false positives. The common standard is 95% confidence and 80% power.
 - **Sources:**
-  - [Evan Miller: How Not To Run an A/B Test](https://www.evanmiller.org/how-not-to-run-an-ab-test.html) (P)
-  - [Evan Miller's A/B tools](https://www.evanmiller.org/ab-testing) (P)
-- **Use:**
-  - The "small sample" insight.
-  - A **Wilson 95% confidence interval** shown next to CTR, LPV rate and lead rate. This is plain math in JavaScript, with no library.
+  - [Evan Miller (2010, updated 2013): How Not To Run an A/B Test](https://www.evanmiller.org/how-not-to-run-an-ab-test.html) (P)
+  - [Evan Miller: sample size calculator](https://www.evanmiller.org/ab-testing/sample-size.html) (P). It takes a relative or absolute minimum detectable effect, power and significance. `scripts/report.test.mjs` checks our formula against his 20% → 25% example.
+- **Use:** the small-sample insight, Wilson 95% intervals on every rate, and the next test's size.
 
 ### T9. Brand vs activation (Binet & Field, IPA)
-- **What it says:** short-term "activation" ads give quick, measurable spikes, and brand-building gives long-term growth. The IPA analysis of 996 campaigns (1980–2010) suggests about **60:40 brand:activation** as a guideline, not a law. The split varies by category.
+- **What it says:** short-term "activation" ads give quick, measurable responses, and brand building grows sales over the long term.
+  - Thinkbox (S): *The Long and the Short of It* examines about **1,000 campaigns** from over 30 years of IPA data, and recommends **at least 60%** of the budget for brand-building media. The IPA calls this the "60:40 rule". It is a guideline, not a law.
+  - The IPA (P) dates the book November 2013, and lists a later report, *Effectiveness in Context* (2018), which found that the best mix differs with brand type and context.
+  - **Corrected:** an earlier draft said "996 campaigns, 1980–2010" and "the split varies by category". Neither page states those, so they were replaced.
 - **Sources:**
   - [IPA: Les Binet & Peter Field key works](https://ipa.co.uk/knowledge/effectiveness-research-analysis/les-binet-peter-field) (P)
-  - [IPA 2024 presentation (PDF)](https://ipa.co.uk/media/14463/long_and_short_of_it_presentation_final_030424.pdf) (P)
-  - [Thinkbox summary](https://www.thinkbox.tv/research/thinkbox-research/the-long-and-the-short-of-it) (S)
+  - [Thinkbox: The Long and the Short of It](https://www.thinkbox.tv/research/thinkbox-research/the-long-and-the-short-of-it) (S)
 - **Use:** context in the evaluation section. A Rp50k test is pure activation, so don't judge "personal brand" growth from it.
 
 ---
@@ -99,13 +94,14 @@ Date: 2026-12-10. Purpose: the evidence for the theory section (section 5), the 
 
 | Metric | Value | Source | Notes |
 |---|---|---|---|
-| Traffic campaign CTR, all industries | **1.93%** (2026), 1.71% (2025) | [WordStream × LocaliQ 2026](https://www.wordstream.com/blog/facebook-ads-benchmarks-2026) (P, industry report), [Search Engine Land](https://searchengineland.com/facebook-ad-costs-fall-as-traffic-and-lead-performance-improves-report-488433) (S) | US data, about 1,800 campaigns. Some cite it as a **median**: **verify**. Also **verify** whether it is link CTR or CTR (all). |
-| Traffic CPC | $0.60 (2026) | Same | US. Not comparable with MY/SG in IDR. Show it as context only. |
-| Learning phase exit | 50 optimisation events / 7 days | T4 | **verify** on Meta's Help Center |
-| Landing page conversion | median about 3–6% | [Unbounce Conversion Benchmark](https://unbounce.com/?p=78503) (P) | For the lead-rate rule |
+| Traffic campaign CTR, all industries | **1.93%** median (2026), 1.71% (2025) | [WordStream × LocaliQ 2026](https://www.wordstream.com/blog/facebook-ads-benchmarks-2026) (P, industry report, last updated 15 Sep 2026) | 1,377 US traffic campaigns, 1 Apr 2025 to 30 Jun 2026. The report's "averages" are medians. It does **not** say whether CTR is link CTR or CTR (all), so the comparison with link CTR is a rough guide. Checked 2026-12-11. |
+| Traffic CPC | $0.60 median (2026) | Same | US prices. Not comparable with MY/SG prices in IDR. Context only. |
+| Leads campaigns (not used yet) | CTR 2.70%, conversion rate 8.54%, CPL $27.39 (medians) | Same | 452 US leads campaigns, same dates. |
+| Learning phase exit | about 50 results in the week after the last significant edit | [Meta Business Help Center](https://www.facebook.com/business/help/112167992830700) (P) | Checked 2026-12-11. |
+| Landing page conversion | median **6.6%** across all industries; industry medians **3.8–12.3%** | [Unbounce Conversion Benchmark Report 2024](https://unbounce.com/conversion-benchmark-report/) (P) | 41,000+ landing pages and 57M+ conversions, all traffic sources. The old "3–6%" matched no figure on the page and was replaced. Used for the lead-rate rule. Checked 2026-12-11. |
 | Landing page views ÷ link clicks | median 84.5%, middle half 75.2–90.3% | [MHI Media: Meta Ads Funnel Benchmarks 2026](https://mhigrowthengine.com/blog/meta-ads-funnel-benchmarks-2026/) (S, agency data) | 60 direct-to-consumer ecommerce brands, 8 Jan–7 Sep 2026, published 31 Oct 2026. Shops, not portfolio sites. Checked 2026-12-10. For the LPV-rate rule (T3). |
 
-**Done (phase 3):** `rules.js` reads every benchmark from `benchmarks.json`, and each card and insight names its source. Unverified ones say so on the page.
+**Done (phase 5):** every benchmark in `benchmarks.json` is `verified: true` with a `checked` date. If an unchecked one is added later, the page says "not yet checked against the original report".
 
 ---
 
@@ -119,7 +115,7 @@ The API is currently v27.0 (seen in Graph API Explorer). Everything works with t
 | A2 Campaign insights | `GET {campaign_id}/insights?fields=spend,impressions,reach,frequency,cpm,ctr,inline_link_clicks,inline_link_click_ctr,cost_per_inline_link_click,actions,cost_per_action_type,date_start,date_stop&date_preset=maximum` | Already works at account level (built in this session) |
 | A3 Ad set setup | `GET {campaign_id}/adsets?fields=name,optimization_goal,billing_event,bid_strategy,daily_budget,lifetime_budget,start_time,end_time,targeting,attribution_spec,learning_stage_info,destination_type` | `targeting` has `geo_locations`, `age_min`/`age_max`, `flexible_spec` (interests), `publisher_platforms`, `*_positions`. **verify** `learning_stage_info` |
 | A4 Ads + creative | `GET {campaign_id}/ads?fields=name,effective_status,creative{title,body,call_to_action_type,image_url,thumbnail_url,object_story_spec,asset_feed_spec}` | [Ad Creative reference](https://developers.facebook.com/docs/marketing-api/reference/adcreative) (P). `image_url` CDN links can expire, so cache creatives in the repo. |
-| A5 Breakdowns | insights + `breakdowns=country` / `publisher_platform,platform_position` / `age,gender` | Country and placement work (live data verified). Age/gender: **verify**. |
+| A5 Breakdowns | insights + `breakdowns=country` / `publisher_platform,platform_position` / `age,gender` | Country, placement and age/gender all work on live data (the snapshot has all three). |
 | A6 Daily series | insights + `time_increment=1` | For the fatigue rule and the daily chart |
 | A7 Ad review status | `effective_status`, `ad_review_feedback` on ads | Optional |
 

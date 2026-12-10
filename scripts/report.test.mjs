@@ -9,6 +9,7 @@ import { analyse, wilson, sampleSize } from '../assets/js/report/rules.js';
 import { renderResults } from '../assets/js/report/results.js';
 import { renderEvaluation } from '../assets/js/report/evaluation.js';
 import { TERMS, annotateHtml } from '../assets/js/report/glossary.js';
+import { THEORIES, renderTheory } from '../assets/js/report/theory.js';
 
 const json = p => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 const config = json('data/campaigns.json'), benchmarks = json('data/benchmarks.json');
@@ -197,7 +198,7 @@ test('results and evaluation render the snapshot', () => {
   const s = String(renderResults(ctx)) + String(renderEvaluation(ctx));
   clean(s);
   has(s, ['Landing page views', 'Optimised for', 'Then, of the', 'What the data says', 'Where and who', 'Instagram Reels', 'Women',
-    'Day by day', 'Cost per landing page view', 'Above benchmark', 'MHI Media', 'not yet checked against the original report',
+    'Day by day', 'Cost per landing page view', 'Above benchmark', 'MHI Media', 'WordStream',
     'Keep', 'Fix', 'Test next', 'The next test', 'Also worth doing', 'Sample size', 'An activation test, not brand building', 'href="#raw"']);
   assert.ok(ctx.analysis, 'both tabs share one analysis');
 });
@@ -217,7 +218,7 @@ test('rules (d): API down, snapshot with missing parts', () => {
 // and report any glossary term whose paragraph has no button for it.
 function unmarked(page) {
   let s = page.replace(/<pre>[\s\S]*?<\/pre>|<(a|code|summary)\b[^>]*>[\s\S]*?<\/\1>|<button\b(?![^>]*class="term")[^>]*>[\s\S]*?<\/button>/g, '');
-  for (let m; (m = /<([a-z]+)\b[^>]*\sdata-plain\b[^>]*>/.exec(s));) { // remove data-plain elements, nested tags included
+  for (let m; (m = /<([a-z][a-z0-9]*)\b[^>]*\sdata-plain\b[^>]*>/.exec(s));) { // remove data-plain elements, nested tags included
     const tag = m[1], re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'g');
     re.lastIndex = m.index + m[0].length;
     for (let depth = 1, t; depth && (t = re.exec(s));) if (!(depth += t[1] ? -1 : 1)) s = s.slice(0, m.index) + s.slice(re.lastIndex);
@@ -236,7 +237,7 @@ test('glossary: every technical term is marked, and every mark has a definition'
   const cases = [[snap, entry], [weak, entry], [leads, leadsEntry], [{ ...base, totals: null }, entry]];
   const pages = cases.flatMap(([report, e]) => {
     const ctx = { report, entry: e, benchmarks, apiError: 'token_expired' };
-    return [renderSetup, renderResults, renderEvaluation, renderRaw].map(f => String(annotateHtml(f(ctx))));
+    return [renderSetup, renderResults, renderEvaluation, renderTheory, renderRaw].map(f => String(annotateHtml(f(ctx))));
   });
   const misses = [...new Set(pages.flatMap(unmarked))];
   assert.deepEqual(misses, [], `unmarked terms:\n      ${misses.slice(0, 8).join('\n      ')}`);
@@ -249,6 +250,32 @@ test('glossary: every technical term is marked, and every mark has a definition'
     assert.ok(all.includes(`data-term="${k}"`), `never marked: ${k}`);
   assert.doesNotMatch(String(annotateHtml(renderResults({ report: snap, entry, benchmarks }))),
     /<(ul|ol) class="(?:bars|cols)" data-plain>(?:(?!<\/\1>)[\s\S])*class="term"/, 'chart rows stay plain');
+});
+
+test('theory: every card has sources, and insights and cards link to each other', () => {
+  for (const [id, t] of Object.entries(THEORIES)) {
+    assert.ok(t.name && t.idea && t.use && t.sources.length, `incomplete card: ${id}`);
+    for (const s of t.sources) assert.ok(/^https:\/\//.test(s.url) && ['P', 'S'].includes(s.kind) && /^\d{4}-\d\d-\d\d$/.test(s.checked), `${id}: ${s.title}`);
+  }
+  for (const [report, e] of [[snap, entry], [weak, entry], [leads, leadsEntry]]) {
+    const ctx = { report, entry: e, benchmarks };
+    const page = [renderResults, renderEvaluation, renderTheory].map(f => String(f(ctx))).join('');
+    clean(page);
+    const ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+    const links = [...page.matchAll(/href="#([^"]+)"/g)].map(m => m[1]).filter(h => h !== 'raw');
+    assert.deepEqual(links.filter(h => !ids.has(h)), [], 'links to missing ids');
+    for (const i of analyse(ctx).insights) {
+      assert.ok(ids.has(`ins-${i.id}`), `no card for insight ${i.id}`);
+      for (const t of i.theory) assert.ok(THEORIES[t] && links.includes(`ins-${i.id}`), `${i.id} → ${t} isn't linked back`);
+    }
+    assert.equal(ids.size, [...page.matchAll(/\sid="/g)].length, 'ids are unique');
+  }
+  const s = String(renderTheory({ report: snap, entry, benchmarks }));
+  has(s, ['theory-t1', 'Attention:', 'Primary', 'Summary', 'Meta Business Help Center', 'speaks to the See and Think audience', 'Likely Link CTR',
+    'Unbounce Conversion Benchmark Report 2024', 'href="#next-test"']);
+  assert.ok(!s.includes('Not yet checked'), 'every source and benchmark is checked');
+  has(String(renderTheory({ report: { ...base, totals: null }, entry, benchmarks })), ['Not measured in this campaign']);
+  for (const t of Object.values(TERMS)) if (t.theory) assert.ok(THEORIES[t.theory], `glossary points to a missing theory: ${t.theory}`);
 });
 
 test('rules: no results yet', () => {

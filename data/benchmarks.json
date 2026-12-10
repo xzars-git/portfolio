@@ -1,32 +1,37 @@
 {
-  "$comment": "Benchmarks for the ads report rules, grouped by Meta campaign objective. Every value names its source. verified=false means it still needs a check against the primary source (docs/ads-report/RESEARCH.md).",
+  "$comment": "Benchmarks for the ads report rules, grouped by Meta campaign objective. Every value names its source. verified=true means the value was checked against the original page on the 'checked' date; verified=false means it still needs that check (docs/ads-report/RESEARCH.md).",
   "OUTCOME_TRAFFIC": {
     "ctr": {
       "value": 1.93,
       "unit": "%",
-      "label": "CTR of Facebook traffic campaigns, all industries",
+      "label": "Median CTR of Facebook traffic campaigns, all industries",
       "source": "WordStream by LocaliQ, Facebook Ads Benchmarks 2026",
       "url": "https://www.wordstream.com/blog/facebook-ads-benchmarks-2026",
       "year": 2026,
       "region": "US",
-      "note": "About 1,800 campaigns. Some summaries call it a median, and the report doesn't say whether it is link CTR or CTR (all).",
-      "verified": false
+      "note": "Median of 1,377 US traffic campaigns, April 2025 to June 2026 (the report calls its medians averages). It doesn't say whether this is link CTR or CTR (all), so read the comparison with link CTR as a rough guide.",
+      "verified": true,
+      "checked": "2026-12-11"
     },
     "cpc": {
       "value": 0.6,
       "unit": "USD",
-      "label": "CPC of Facebook traffic campaigns, all industries",
+      "label": "Median CPC of Facebook traffic campaigns, all industries",
       "source": "WordStream by LocaliQ, Facebook Ads Benchmarks 2026",
       "url": "https://www.wordstream.com/blog/facebook-ads-benchmarks-2026",
       "year": 2026,
       "region": "US",
-      "note": "US prices. Context only: not comparable with Malaysia or Singapore prices in IDR.",
-      "verified": false
+      "note": "Median of the same 1,377 US campaigns. US prices: context only, not comparable with Malaysia or Singapore prices in IDR.",
+      "verified": true,
+      "checked": "2026-12-11"
     }
   },
   "ALL": {
     "lpvRate": {
-      "value": [75.2, 90.3],
+      "value": [
+        75.2,
+        90.3
+      ],
       "unit": "%",
       "label": "Landing page views ÷ link clicks, middle half of 60 brands (median 84.5%)",
       "source": "MHI Media, Meta Ads Funnel Benchmarks 2026",
@@ -34,29 +39,35 @@
       "year": 2026,
       "region": null,
       "note": "60 direct-to-consumer ecommerce brands on Facebook and Instagram, 8 Jan to 7 Sep 2026. Shops, not portfolio sites, so treat it as context.",
-      "verified": true
+      "verified": true,
+      "checked": "2026-12-10"
     },
     "learningPhase": {
       "value": 50,
-      "unit": "optimisation events in 7 days",
-      "label": "Events an ad set needs to leave the learning phase",
-      "source": "Meta Business Help Center, About the learning phase (summarised by Jon Loomer)",
-      "url": "https://www.jonloomer.com/learning-phase/",
+      "unit": "results in 7 days",
+      "label": "Results an ad set usually needs to leave the learning phase",
+      "source": "Meta Business Help Center, About the learning phase",
+      "url": "https://www.facebook.com/business/help/112167992830700",
       "year": null,
       "region": "global",
-      "note": "Jon Loomer saw a short test of 10 events in 3 days, then it went back to 50 in 7.",
-      "verified": false
+      "note": "Meta: about 50 results in the week after the ad set's last significant edit. Shops ads have their own minimums.",
+      "verified": true,
+      "checked": "2026-12-11"
     },
     "landingPageConversion": {
-      "value": [3, 6],
+      "value": [
+        3.8,
+        12.3
+      ],
       "unit": "%",
-      "label": "Median landing page conversion rate (range across industries)",
-      "source": "Unbounce Conversion Benchmark Report",
-      "url": "https://unbounce.com/?p=78503",
-      "year": null,
+      "label": "Landing page conversion rate: the range of the nine industry medians (all industries: 6.6%)",
+      "source": "Unbounce Conversion Benchmark Report 2024",
+      "url": "https://unbounce.com/conversion-benchmark-report/",
+      "year": 2024,
       "region": "global",
-      "note": "Landing pages in general, not only paid social traffic.",
-      "verified": false
+      "note": "41,000+ landing pages and 57 million conversions from all traffic sources, not only paid social. Compared here with the lead rate per landing page view.",
+      "verified": true,
+      "checked": "2026-12-11"
     }
   }
 }

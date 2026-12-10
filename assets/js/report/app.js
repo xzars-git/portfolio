@@ -4,6 +4,7 @@ import { html, label, money, dateRange, statusLabel, platformName, OBJECTIVES } 
 import { renderSetup } from './setup.js';
 import { renderResults } from './results.js';
 import { renderEvaluation } from './evaluation.js';
+import { renderTheory } from './theory.js';
 import { renderRaw, rawTables, toCsv } from './raw.js';
 import { renderIndex, summaryOf } from './list.js';
 import { annotateHtml } from './glossary.js';
@@ -13,6 +14,7 @@ const SECTIONS = [
   { id: 'setup', label: 'Setup', render: renderSetup },
   { id: 'results', label: 'Results', render: renderResults },
   { id: 'evaluation', label: 'Evaluation', render: renderEvaluation },
+  { id: 'theory', label: 'Theory', render: renderTheory },
   { id: 'raw', label: 'Raw data', render: renderRaw },
 ];
 const app = document.getElementById('app');

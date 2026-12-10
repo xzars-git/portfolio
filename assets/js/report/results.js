@@ -1,16 +1,17 @@
 // Section 2, Results: the headline numbers, how the result was made step by step, what the data says,
 // and where and who saw the ad. Every chart's numbers are also in the Raw data tab.
 import { html, num, pct, money, benchValue, link, METRICS, placementName, countryName, genderName, ageName, when } from './format.js';
-import { analysis, leverText, actionName, rate, range, THEORIES, UNITS } from './rules.js';
+import { analysis, leverText, actionName, rate, range, UNITS } from './rules.js';
+import { theoryChip } from './theory.js';
 
 const STATUS = { above: ['▲', 'Above benchmark'], within: ['✓', 'Within typical range'], unclear: ['?', 'Too early to tell'],
   below: ['▼', 'Below benchmark'], none: ['–', 'No benchmark'] };
 export const statusChip = s => html`<span class="chip st st-${s}" data-plain><span aria-hidden="true">${STATUS[s][0]}</span> ${STATUS[s][1]}</span>`;
 const LEVELS = { works: ['✓', 'Works'], fix: ['✕', 'Fix'], note: ['i', 'Note'] };
-export const insightCard = i => html`<article class="card ins ${i.level}">
+export const insightCard = i => html`<article class="card ins ${i.level}" id="ins-${i.id}">
   <p class="tag"><span aria-hidden="true">${LEVELS[i.level][0]}</span> ${LEVELS[i.level][1]}</p>
   <h4>${i.title}</h4><p>${i.what}</p>
-  ${i.theory.length ? html`<p class="chips">${i.theory.map(t => html`<span class="chip">${THEORIES[t]}</span>`)}</p>` : ''}</article>`;
+  ${i.theory.length ? html`<p class="chips">${i.theory.map(theoryChip)}</p>` : ''}</article>`;
 export const source = b => html`${link(b.url, b.source)}${b.region ? ` (${b.region})` : ''}${
   b.verified === false ? ', not yet checked against the original report' : ''}`;
 const per = (a, b) => (b > 0 ? a / b : null);

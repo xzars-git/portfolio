@@ -1,6 +1,7 @@
 // Section 3, Evaluation: what to keep, what to fix, and the one test to run next, with how big it needs to be.
 import { html, num, money, kv } from './format.js';
-import { analysis, leverText, rate, cap, THEORIES } from './rules.js';
+import { analysis, leverText, rate, cap } from './rules.js';
+import { theoryChip } from './theory.js';
 import { statusChip, insightCard } from './results.js';
 
 // Two significant digits: Rp1,293,238 → Rp1,300,000. A test size is an estimate, not a quote.
@@ -23,7 +24,7 @@ export function renderEvaluation(ctx) {
 
 function nextTest(p, r, e) {
   const f = p.focus, s = p.size;
-  return html`<h3 class="h">The next test</h3><div class="card">${kv([
+  return html`<h3 class="h" id="next-test">The next test</h3><div class="card">${kv([
     ['Step to improve', html`${f.label}: ${rate(f.rate)} <span class="mut">(${leverText(f, e)})</span> ${statusChip(f.status)}`],
     ['One change', p.variable],
     ['Keep the same', p.keep],
@@ -31,7 +32,7 @@ function nextTest(p, r, e) {
     ['Judge it on', f.label],
     ['Test size', sizeText(p, r, e)],
   ])}${s?.times > 1 ? html`<p class="ks">Lesson: this campaign can point to a weak step, but it is too small to prove that one version beats another.</p>` : ''}
-    <p class="chips"><span class="chip">${THEORIES.T8}</span></p></div>`;
+    <p class="chips">${theoryChip('T8')}</p></div>`;
 }
 
 // People needed per version to spot a 50% lift (Evan Miller's formula), and what that would cost at this campaign's prices.

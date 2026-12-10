@@ -147,7 +147,16 @@ tbody tr:last-child td{border-bottom:0}
 .ins.fix{border-left-color:var(--r)}
 .ins.note{border-left-color:var(--y)}
 .tag{font:700 11.5px var(--mono);text-transform:uppercase;margin:0 0 4px}
-.ins h4{font-size:16px}
+.ins h4,.th h4{font-size:16px}
+.theory{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.theory .card{margin:0}
+.src{margin:10px 0 0;padding:10px 0 0;list-style:none;font-size:13px;border-top:2px solid var(--dot)}
+.src li{margin:0 0 6px}
+.src .chip{font-size:10.5px;padding:0 7px;margin-right:2px}
+a.chip{text-decoration:none}
+a.chip:hover,a.chip:focus-visible{background:var(--y);color:#111;border-color:#111}
+.ins,.th,#next-test{scroll-margin-top:76px}
+.ins:target,.th:target{outline:4px solid var(--y);outline-offset:2px}
 
 /* results: charts. One hue, thin marks rounded at the data end, values in text colours. */
 .chart{margin:0}
@@ -204,7 +213,7 @@ tbody tr:last-child td{border-bottom:0}
 @keyframes sk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}.camp{transition:none}}
 
-@media (max-width:820px){.grid2,.dec,.insights,.multiples,.cols3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){.grid2,.dec,.insights,.theory,.multiples,.cols3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){
   .kpis{grid-template-columns:1fr}
   .bars li{grid-template-columns:1fr;gap:2px}

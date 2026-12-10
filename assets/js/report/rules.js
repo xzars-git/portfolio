@@ -2,8 +2,6 @@
 // Pure functions with no DOM, so the page and scripts/report.test.mjs run the same code.
 import { num, pct, money, benchValue, METRICS, placementName, countryName, genderName, ageName, when } from './format.js';
 
-export const THEORIES = { T1: 'AIDA', T2: 'See-Think-Do-Care', T3: 'Marketing funnel', T4: 'Learning phase', T5: 'Ad fatigue',
-  T6: 'Attribution windows', T7: 'Message match', T8: 'Sample size', T9: 'Brand vs activation' };
 export const UNITS = { impressions: 'impressions', linkClicks: 'link clicks', lpv: 'visitors' };
 
 const Z = 1.96, Z_POWER = 0.8416; // 95% confidence, 80% power
@@ -93,7 +91,7 @@ function kpis(r, e, L, goal) {
 }
 
 // ---------- rules ----------
-// Each rule reads the report and returns one insight or null.
+// Each rule reads the report and returns one insight or null. theory lists the ids of the cards in theory.js.
 const insight = (id, level, title, what, next, why = [], theory = [], section = 'results') => ({ id, level, section, title, what, next, why, theory });
 
 function smallSample({ t, L }) {
@@ -170,7 +168,7 @@ function placements({ r, t }) {
 
 function learning({ r, bm }) {
   const sets = r.adsets || [], need = bm.ALL?.learningPhase?.value || 50;
-  const calm = 'Avoid big edits: a new audience, a new ad or a big budget change can restart learning.';
+  const calm = 'Avoid big edits: a new audience, a new ad or frequent budget changes can restart learning.';
   const stage = sets.map(a => a.learningStage).find(s => s?.status), said = stage?.status;
   if (said === 'FAIL') return insight('learning', 'fix', 'Learning limited', `Meta reported "learning limited": the ad set can't reach about ${need} results in 7 days.`,
     `Raise the budget or combine ad sets, so one ad set can reach about ${need} results a week.`, [], ['T4']);
@@ -190,14 +188,15 @@ function learning({ r, bm }) {
       `Judge a campaign after learning, or plan a budget that can reach about ${need} results a week.`, [k], ['T4']);
 }
 
-// Meta labels an ad "Creative fatigue" when its cost per result is at least twice its own past level.
+// Meta labels an ad "Creative fatigue" when its cost per result is at least twice that of past ads. Here the same 2× line
+// compares the ad's later days with its earlier days.
 function fatigue({ r, t, goal, cur }) {
   const days = (r.daily || []).filter(d => d.impressions > 0);
   if (days.length >= 3) {
     const half = Math.floor(days.length / 2), cost = ds => per(sum(ds, 'spend'), sum(ds, goal));
     const early = cost(days.slice(0, half)), late = cost(days.slice(-half));
     if (early && late >= 2 * early) return insight('fatigue', 'fix', 'Signs of creative fatigue',
-      `Cost per ${one(METRICS[goal].label.toLowerCase())} rose from ${money(early, cur)} in the first days to ${money(late, cur)} in the last days. Meta labels an ad "creative fatigue" when its cost per result doubles like this.`,
+      `Cost per ${one(METRICS[goal].label.toLowerCase())} rose from ${money(early, cur)} in the first days to ${money(late, cur)} in the last days. Meta uses the same 2× line for its "creative fatigue" label, compared with your past ads.`,
       'Refresh the ad with a new image or hook, or show it to new people.', ['spend', goal, 'frequency'], ['T5']);
   }
   if (t.frequency > 0 && t.frequency < 1.5) return insight('fatigue', 'note', 'No sign of ad fatigue',
