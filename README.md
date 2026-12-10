@@ -44,6 +44,12 @@ Then open http://localhost:8000.
 - **Text:** edit `assets/js/i18n.js`. Every string exists in all three languages.
 - **PDFs:** after changing text, run `bash scripts/build-pdf.sh` (needs Python and Google Chrome).
 
+## Ads report (`/ads-report.html`)
+
+- `api/meta-insights.mjs`: a Vercel function that reads Meta Ads insights. It needs `META_ACCESS_TOKEN` (a system-user token with `ads_read` only) and `META_AD_ACCOUNT_ID` in the Vercel env vars. The token stays on the server.
+- `data/ads-snapshot.json`: the fallback data, plus the TikTok numbers, which have no API.
+- `assets/js/ads-insights.js`: the rule-based insights. Check them with `node scripts/ads-insights.test.mjs`.
+
 ## Deployment
 
 Every push to `main` is deployed by Vercel as a static site. `scripts/` and `promo/` are excluded by `.vercelignore`.

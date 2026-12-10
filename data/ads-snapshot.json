@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "source": "snapshot",
+    "fetchedAt": "2026-12-10T00:00:00+07:00",
+    "period": { "start": "2026-12-09", "end": "2026-12-10" },
+    "attribution": "7-day click or 1-day view",
+    "totals": { "spend": 24192, "impressions": 852, "reach": 785, "linkClicks": 49, "lpv": 42, "viewContent": 2, "leads": 2, "contacts": 0 },
+    "byCountry": [],
+    "byPlacement": []
+  },
+  "budgetCap": 50000,
+  "tiktok": {
+    "tool": "TikTok Promote",
+    "goal": "More video views",
+    "date": "2026-12-09",
+    "hours": 12,
+    "spend": 20000,
+    "videoViews": 6025,
+    "cpm": 3319,
+    "profileViews": 46,
+    "likes": 37,
+    "likeRate": 0.6,
+    "followers": 0,
+    "deliveredIn": ["Indonesia"],
+    "targetMarkets": ["Malaysia", "Singapore"]
+  }
+}
