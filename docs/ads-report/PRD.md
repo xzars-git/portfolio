@@ -35,8 +35,8 @@ One report system that:
 | Arsenius | Add a campaign in 2 minutes, reuse it in interviews |
 
 ## 4. Information architecture
-- `/ads-report.html` → **campaign index** (cards: name, platform, status, spend, headline result).
-- `/ads-report.html?c=<campaignKey>` → the report, with sticky tabs: **1 Setup · 2 Results · 3 Evaluation · 4 Raw data · 5 Theory**.
+- `/ads/` → **campaign index** (cards: name, platform, status, spend, headline result). The old `/ads-report.html` redirects here in phase 6.
+- `/ads/?c=<campaignKey>#<tab>` → the report, with sticky tabs: **1 Setup · 2 Results · 3 Evaluation · 4 Raw data · 5 Theory**.
 - Floating LIVE button and footer link (already live) → index.
 
 ### Section 1: Setup & Goal

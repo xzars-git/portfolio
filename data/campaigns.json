@@ -6,10 +6,16 @@
       "platform": "meta",
       "metaCampaignId": "120251179711570691",
       "title": "Dear MY & SG companies, please hire me",
+      "advertiser": "Arsenius Purbandono",
       "goal": "Get tech recruiters in Malaysia and Singapore to open my portfolio, then see whether they download my CV or contact me.",
       "hypothesis": "A self-aware meme that asks for a job directly will stop recruiters scrolling and beat the benchmark click-through rate for traffic ads.",
       "funnelStage": "see-think",
       "budgetCap": 50000,
+      "pixelEvents": {
+        "viewContent": "Opened an app in the portfolio",
+        "leads": "Downloaded the CV or portfolio PDF",
+        "contacts": "Clicked email, LinkedIn or GitHub"
+      },
       "successCriteria": [
         { "metric": "linkCtr", "op": ">=", "benchmark": "OUTCOME_TRAFFIC.ctr", "setBeforeLaunch": false },
         { "metric": "spend", "op": "<=", "value": 50000, "setBeforeLaunch": true, "note": "Prepaid balance: ads pause at Rp0." },
@@ -19,7 +25,7 @@
         { "decision": "Objective: Traffic, optimised for landing page views", "why": "No conversion history yet, and a landing page view only counts people whose page actually loaded." },
         { "decision": "Malaysia + Singapore, age 25 and over, recruiter and HR job titles", "why": "The job markets I am applying to, and the people who hire." },
         { "decision": "Manual placements on Facebook, Instagram, WhatsApp and Threads; Audience Network off", "why": "Stay inside Meta's own apps and avoid low-quality traffic from partner apps." },
-        { "decision": "Rp25,000 per day for 2 days, paid from a Rp50,000 prepaid balance", "why": "A lifetime budget needed at least Rp300,000. A prepaid balance is a hard stop: ads pause at Rp0." },
+        { "decision": "Rp25,000 per day, paid from a Rp50,000 prepaid balance", "why": "A lifetime budget needed at least Rp300,000. A prepaid balance is a hard stop: ads pause at Rp0." },
         { "decision": "One image in three ratios (1:1, 9:16, 1.91:1) instead of a 3-card carousel", "why": "One clear message, and each placement gets a crop made for it." },
         { "decision": "Enhancements that change the image or text turned off; Meta AI image generation declined", "why": "Keep my real face and exact words. Authenticity matters in a hiring ad." },
         { "decision": "Meta Pixel events (PageView, ViewContent, Contact, Lead) and UTM tags on the link", "why": "Measure what recruiters do after the click, and tell ad visits apart from other traffic." }
@@ -30,7 +36,7 @@
         { "src": "assets/img/ads/hire-me-meme-2026-12/landscape-1.91x1.webp", "ratio": "1.91:1", "label": "Landscape" }
       ],
       "notes": [
-        "The ad set was scheduled for 9–10 Dec 2026. An edit to end it on 9 Dec didn't save, so it ran for 2 days."
+        "I planned to run it on 9 Dec only. An edit to end it that day didn't save, so it kept running. The Rp50,000 prepaid balance stayed the hard stop."
       ]
     }
   ]

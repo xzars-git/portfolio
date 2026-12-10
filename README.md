@@ -44,12 +44,13 @@ Then open http://localhost:8000.
 - **Text:** edit `assets/js/i18n.js`. Every string exists in all three languages.
 - **PDFs:** after changing text, run `bash scripts/build-pdf.sh` (needs Python and Google Chrome).
 
-## Ads report (`/ads-report.html`)
+## Ads report (`/ads/`)
 
+- `ads/index.html` + `assets/js/report/`: the report page. `/ads/` lists the campaigns, and `/ads/?c=<key>` shows one campaign in tabs (Setup and Raw data so far). It loads `/api/meta` and falls back to `data/snapshots/<key>.json` when the API is unavailable. **To refresh a snapshot,** download the JSON from the Raw data tab on the live page and save it there. Check the page code with `node scripts/report.test.mjs`.
 - `api/meta.mjs`: the reusable report API. `?list` returns a summary of every allowlisted campaign, and `?c=<key>` returns one campaign's setup, results, breakdowns and daily rows. It needs `META_ACCESS_TOKEN` (`ads_read`) and `META_AD_ACCOUNT_ID` in the Vercel env vars. The token stays on the server. Check it with `node scripts/meta-api.test.mjs`.
 - `data/campaigns.json`: the allowlist. **To add a campaign,** copy an entry, give it a new `key`, and paste the campaign ID from Ads Manager. Everything else in the entry is optional context (goal, decisions, notes).
 - `data/benchmarks.json`: the benchmarks the rules compare against, each with its source.
-- Older parts, kept until the new report replaces them: `api/meta-insights.mjs`, `data/ads-snapshot.json` (fallback data plus the TikTok numbers, which have no API) and `assets/js/ads-insights.js` (rules, checked by `node scripts/ads-insights.test.mjs`).
+- Older parts, kept until the new report replaces them: `/ads-report.html`, `api/meta-insights.mjs`, `data/ads-snapshot.json` (fallback data plus the TikTok numbers, which have no API) and `assets/js/ads-insights.js` (rules, checked by `node scripts/ads-insights.test.mjs`).
 - Plan and research: `docs/ads-report/`.
 
 ## Deployment
