@@ -7,6 +7,8 @@ class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
 const part = v => (v instanceof Safe ? v.s : Array.isArray(v) ? v.map(part).join('') : v == null || v === false ? '' : esc(v));
 // Tagged template: every interpolated value is escaped unless it is itself an html`` result. Arrays are joined.
 export const html = (strings, ...vals) => new Safe(strings.reduce((out, s, i) => out + s + (i < vals.length ? part(vals[i]) : ''), ''));
+// HTML the report built itself (for example, a section after its terms are marked). Never pass outside text here.
+export const raw = s => new Safe(String(s));
 // Only http(s) links reach an href.
 export const href = u => (/^https?:\/\//i.test(u || '') ? u : null);
 // An external link, or plain text when the URL isn't http(s).

@@ -138,7 +138,7 @@ function ads(r, e) {
 function savedCopies(e) {
   const imgs = e.creativeFallback || [];
   return imgs.length ? html`<h3 class="h">The ad</h3><p class="mut">Meta didn't return the ad details this time. These are saved copies of the images.</p>
-    <div class="mocks">${imgs.map(f => html`<figure class="mock"><img src="/${f.src.replace(/^\//, '')}" alt="Ad image, ${f.ratio}" loading="lazy">
+    <div class="mocks" data-plain>${imgs.map(f => html`<figure class="mock"><img src="/${f.src.replace(/^\//, '')}" alt="Ad image, ${f.ratio}" loading="lazy">
       <figcaption><b>${f.ratio}</b> · ${f.label}</figcaption></figure>`)}</div>` : '';
 }
 
@@ -148,7 +148,7 @@ function adCard(ad, r, e) {
   return html`<article class="card">
     <h4>${ad.name}</h4>
     <p class="chips"><span class="chip">${statusLabel(ad.effectiveStatus)}</span><span class="chip">${label(FORMATS, c.format)}</span></p>
-    <div class="mocks">${(c.images || []).map(img => mock(img, c, e))}</div>
+    <div class="mocks" data-plain>${(c.images || []).map(img => mock(img, c, e))}</div>
     ${kv([
       ['Primary text', c.body],
       ['Headline', c.title],

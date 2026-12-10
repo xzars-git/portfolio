@@ -5,7 +5,7 @@ import { analysis, leverText, actionName, rate, range, THEORIES, UNITS } from '.
 
 const STATUS = { above: ['▲', 'Above benchmark'], within: ['✓', 'Within typical range'], unclear: ['?', 'Too early to tell'],
   below: ['▼', 'Below benchmark'], none: ['–', 'No benchmark'] };
-export const statusChip = s => html`<span class="chip st st-${s}"><span aria-hidden="true">${STATUS[s][0]}</span> ${STATUS[s][1]}</span>`;
+export const statusChip = s => html`<span class="chip st st-${s}" data-plain><span aria-hidden="true">${STATUS[s][0]}</span> ${STATUS[s][1]}</span>`;
 const LEVELS = { works: ['✓', 'Works'], fix: ['✕', 'Fix'], note: ['i', 'Note'] };
 export const insightCard = i => html`<article class="card ins ${i.level}">
   <p class="tag"><span aria-hidden="true">${LEVELS[i.level][0]}</span> ${LEVELS[i.level][1]}</p>
@@ -87,7 +87,7 @@ function bars(title, rows, cur) {
   // More than 8 groups: the smallest fold into "Other", so no bar is too thin to read.
   const shown = rows.length > 8 ? [...rows.slice(0, 7), group(rows.slice(7).map(x => ({ ...x, dims: {} })), () => `Other (${rows.length - 7})`)[0]] : rows;
   const total = rows.reduce((n, x) => n + x.impressions, 0), max = Math.max(...shown.map(x => x.impressions), 1);
-  return html`<figure class="card chart"><figcaption><h3>${title}</h3></figcaption><ul class="bars">${shown.map(x => {
+  return html`<figure class="card chart"><figcaption><h3>${title}</h3></figcaption><ul class="bars" data-plain>${shown.map(x => {
     const share = pct(per(x.impressions, total) * 100, 1);
     const tip = `${x.name}: ${num(x.impressions)} impressions (${share}), ${num(x.linkClicks)} link clicks, ${num(x.lpv)} landing page views, ${money(x.spend, cur)} spent`;
     return html`<li tabindex="0" data-tip="${tip}"><span class="sr">${tip}</span><span class="bn" aria-hidden="true">${x.name}</span>
@@ -111,7 +111,7 @@ function columns(title, get, f, days) {
   const vals = days.map(get), max = Math.max(0, ...vals.filter(v => v != null));
   // With many days, label only the peak and the last day. The rest are in the tooltip and the raw data.
   const many = days.length > 7, peak = vals.indexOf(max), last = days.length - 1;
-  return html`<figure class="card chart"><figcaption><h3>${title}</h3></figcaption><ol class="cols">${days.map((d, i) => {
+  return html`<figure class="card chart"><figcaption><h3>${title}</h3></figcaption><ol class="cols" data-plain>${days.map((d, i) => {
     const v = vals[i], tip = `${when(d.date)}: ${v == null ? 'no data' : f(v)}`;
     const h = v != null && max > 0 ? Math.max(2, Math.round(v / max * 110)) : 0;
     return html`<li tabindex="0" data-tip="${tip}"${i > last / 2 ? html` class="r"` : ''}><span class="sr">${tip}</span>

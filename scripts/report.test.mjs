@@ -8,6 +8,7 @@ import { renderIndex, summaryOf } from '../assets/js/report/list.js';
 import { analyse, wilson, sampleSize } from '../assets/js/report/rules.js';
 import { renderResults } from '../assets/js/report/results.js';
 import { renderEvaluation } from '../assets/js/report/evaluation.js';
+import { TERMS, annotateHtml } from '../assets/js/report/glossary.js';
 
 const json = p => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 const config = json('data/campaigns.json'), benchmarks = json('data/benchmarks.json');
@@ -158,11 +159,16 @@ test('rules (a): this campaign', () => {
     'Women 25–34 had 12 landing page views from 11 link clicks', '0 clicked email, LinkedIn or GitHub', 'between 1.7% and 13.5%']);
 });
 
+const weak = { ...base,
+  totals: { spend: 100000, impressions: 5000, reach: 2000, frequency: 2.5, linkClicks: 40, lpv: 18, viewContent: 0, leads: 0, contacts: 0 },
+  daily: [[20000, 12, 8], [20000, 10, 6], [30000, 10, 3], [30000, 8, 1]]
+    .map(([spend, linkClicks, lpv], i) => ({ date: `2026-12-0${i + 1}`, spend, impressions: 1250, linkClicks, lpv })) };
+const leads = { ...base, campaign: { ...base.campaign, objective: 'OUTCOME_LEADS' }, daily: null,
+  adsets: [{ ...base.adsets[0], optimizationGoal: 'OFFSITE_CONVERSIONS' }],
+  totals: { spend: 60000, impressions: 3000, reach: 2500, frequency: 1.2, linkClicks: 90, lpv: 80, viewContent: 0, leads: 8, contacts: 2 } };
+const leadsEntry = { key: 'leads-test', budgetCap: 100000, pixelEvents: { leads: 'Sent the contact form', contacts: 'Clicked the WhatsApp button' } };
+
 test('rules (b): a weak campaign', () => {
-  const weak = { ...base,
-    totals: { spend: 100000, impressions: 5000, reach: 2000, frequency: 2.5, linkClicks: 40, lpv: 18, viewContent: 0, leads: 0, contacts: 0 },
-    daily: [[20000, 12, 8], [20000, 10, 6], [30000, 10, 3], [30000, 8, 1]]
-      .map(([spend, linkClicks, lpv], i) => ({ date: `2026-12-0${i + 1}`, spend, impressions: 1250, linkClicks, lpv })) };
   const a = analyse({ report: weak, entry, benchmarks });
   assert.deepEqual(ids(a, 'fix'), ['ctr', 'visit-rate', 'contact-gap', 'fatigue', 'budget']);
   assert.deepEqual(ids(a, 'works'), []);
@@ -175,11 +181,7 @@ test('rules (b): a weak campaign', () => {
 });
 
 test('rules (c): a leads campaign', () => {
-  const leads = { ...base, campaign: { ...base.campaign, objective: 'OUTCOME_LEADS' }, daily: null,
-    adsets: [{ ...base.adsets[0], optimizationGoal: 'OFFSITE_CONVERSIONS' }],
-    totals: { spend: 60000, impressions: 3000, reach: 2500, frequency: 1.2, linkClicks: 90, lpv: 80, viewContent: 0, leads: 8, contacts: 2 } };
-  const e = { key: 'leads-test', budgetCap: 100000, pixelEvents: { leads: 'Sent the contact form', contacts: 'Clicked the WhatsApp button' } };
-  const a = analyse({ report: leads, entry: e, benchmarks });
+  const a = analyse({ report: leads, entry: leadsEntry, benchmarks });
   assert.equal(a.goal, 'leads');
   assert.deepEqual(a.kpis.map(k => k.label), ['Leads', 'Amount spent', 'Lead rate', 'Link CTR', 'Landing page view rate', 'Contact rate']);
   assert.equal(a.kpis[0].value, '8');
@@ -209,6 +211,44 @@ test('rules (d): API down, snapshot with missing parts', () => {
   assert.ok(!s.includes('Where and who') && !s.includes('Day by day'), 'charts without data are left out');
   const empty = { ...ctx, report: { ...ctx.report, totals: null } };
   has(String(renderResults(empty)) + String(renderEvaluation({ ...empty })), ['No results yet', 'nothing to evaluate']);
+});
+
+// Independent of annotateHtml: drop the parts that are never marked, split the rest into paragraphs,
+// and report any glossary term whose paragraph has no button for it.
+function unmarked(page) {
+  let s = page.replace(/<pre>[\s\S]*?<\/pre>|<(a|code|summary)\b[^>]*>[\s\S]*?<\/\1>|<button\b(?![^>]*class="term")[^>]*>[\s\S]*?<\/button>/g, '');
+  for (let m; (m = /<([a-z]+)\b[^>]*\sdata-plain\b[^>]*>/.exec(s));) { // remove data-plain elements, nested tags included
+    const tag = m[1], re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'g');
+    re.lastIndex = m.index + m[0].length;
+    for (let depth = 1, t; depth && (t = re.exec(s));) if (!(depth += t[1] ? -1 : 1)) s = s.slice(0, m.index) + s.slice(re.lastIndex);
+  }
+  const misses = [];
+  for (const block of s.split(/<\/?(?:p|li|dd|dt|h[1-6]|td|th|figcaption|caption|div|article|section|ul|ol|dl|table|tr|figure|small)\b[^>]*>/)) {
+    const marked = new Set([...block.matchAll(/data-term="(\w+)"/g)].map(m => m[1]));
+    const text = block.replace(/<button[^>]*class="term"[^>]*>[^<]*<\/button>/g, ' ').replace(/<[^>]+>/g, '');
+    for (const [k, t] of Object.entries(TERMS)) if (!marked.has(k) && t.re.test(text)) misses.push(`${k} in "${text.trim().slice(0, 70)}"`);
+  }
+  return misses;
+}
+
+test('glossary: every technical term is marked, and every mark has a definition', () => {
+  for (const [k, t] of Object.entries(TERMS)) assert.ok(t.term && t.plain && t.re instanceof RegExp, `incomplete term: ${k}`);
+  const cases = [[snap, entry], [weak, entry], [leads, leadsEntry], [{ ...base, totals: null }, entry]];
+  const pages = cases.flatMap(([report, e]) => {
+    const ctx = { report, entry: e, benchmarks, apiError: 'token_expired' };
+    return [renderSetup, renderResults, renderEvaluation, renderRaw].map(f => String(annotateHtml(f(ctx))));
+  });
+  const misses = [...new Set(pages.flatMap(unmarked))];
+  assert.deepEqual(misses, [], `unmarked terms:\n      ${misses.slice(0, 8).join('\n      ')}`);
+  for (const page of pages) {
+    for (const [, k] of page.matchAll(/data-term="([^"]*)"/g)) assert.ok(TERMS[k], `no definition for "${k}"`);
+    assert.doesNotMatch(page, /<(a|button|code)\b[^>]*>(?:(?!<\/\1>)[\s\S])*class="term"/, 'a term button inside a link, button or code');
+  }
+  const all = pages.join('');
+  for (const k of ['cpm', 'linkCtr', 'lpvRate', 'likely', 'advantageAudience', 'attribution', 'learning', 'sampleSize', 'pixel', 'utm'])
+    assert.ok(all.includes(`data-term="${k}"`), `never marked: ${k}`);
+  assert.doesNotMatch(String(annotateHtml(renderResults({ report: snap, entry, benchmarks }))),
+    /<(ul|ol) class="(?:bars|cols)" data-plain>(?:(?!<\/\1>)[\s\S])*class="term"/, 'chart rows stay plain');
 });
 
 test('rules: no results yet', () => {

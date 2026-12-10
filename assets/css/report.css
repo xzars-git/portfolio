@@ -181,6 +181,16 @@ tbody tr:last-child td{border-bottom:0}
 .ev.test{border-top-color:var(--y)}
 .kv+.ks{margin-top:14px}
 
+/* glossary: marked terms and their shared popover */
+.term{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:0;padding:0;margin:0;cursor:help;
+  text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.2em}
+.term:hover{text-decoration-style:solid}
+#term-tip{position:absolute;z-index:30;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:12px 14px;background:var(--card);
+  color:var(--ink);border:var(--b);border-radius:10px;box-shadow:var(--shadow);font:14px/1.5 var(--body);text-align:left}
+#term-tip b{display:block;font:800 18px/1.1 var(--plate);text-transform:uppercase;letter-spacing:.03em}
+#term-tip p{margin:6px 0 0}
+#term-tip .f{font:12px/1.5 var(--mono);color:var(--mut)}
+
 /* campaign index */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
 .camp{display:block;text-decoration:none;transition:transform .15s,box-shadow .15s}
@@ -209,6 +219,7 @@ tbody tr:last-child td{border-bottom:0}
   .tabs,.top,.brand,.foot,[data-download],.rawjson,.skel{display:none!important}
   [role=tabpanel][hidden]{display:block!important}
   .card{box-shadow:none;break-inside:avoid}
-  [data-tip]::after{display:none}
+  [data-tip]::after,#term-tip{display:none!important}
+  .term{text-decoration:none}
   .tbl{overflow:visible}
 }
