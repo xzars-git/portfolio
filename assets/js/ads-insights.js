@@ -61,6 +61,26 @@ export function insights(snap) {
       what: `Frequency is ${m.frequency.toFixed(2)}, so the audience is not tired of the ad yet.`,
       next: 'There is room to spend more on the same audience before the creative wears out.' });
 
+  const share = rows => {
+    const tot = rows.reduce((n, r) => n + r.impressions, 0);
+    const top = [...rows].sort((a, b) => b.impressions - a.impressions)[0];
+    return { top, pct: tot ? top.impressions / tot * 100 : 0 };
+  };
+  const bc = snap.meta.byCountry || [];
+  if (bc.length > 1) {
+    const { top, pct: p } = share(bc);
+    if (p >= 80) out.push({ level: 'warn', title: `Delivery went almost all to ${top.name}`,
+      what: `${pct(p)} of impressions were in ${top.name}; ${bc.filter(r => r !== top).map(r => `${r.name} got only ${r.impressions}`).join(', ')}.`,
+      next: 'Meta chases the cheapest results. Split countries into separate ad sets if each market matters.' });
+  }
+  const bp = snap.meta.byPlacement || [];
+  if (bp.length > 1) {
+    const { top, pct: p } = share(bp);
+    if (p >= 60) out.push({ level: 'info', title: `${top.name} did most of the work`,
+      what: `${pct(p)} of impressions and ${top.lpv} of ${m.lpv} visits came from ${top.name}.`,
+      next: 'Design the next creative for this placement first (9:16, text inside the safe zone).' });
+  }
+
   if (snap.budgetCap)
     out.push({ level: m.spend <= snap.budgetCap ? 'good' : 'warn', title: 'Budget control',
       what: `${rp(m.spend)} of a ${rp(snap.budgetCap)} cap spent on Meta (${pct(m.spend / snap.budgetCap * 100)}).`,

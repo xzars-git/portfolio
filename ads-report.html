@@ -172,7 +172,7 @@ document.getElementById('cmp').innerHTML = `
 <tr><td>Optimised for</td><td>Landing page views</td><td>${esc(t.goal)}</td></tr>
 <tr><td>Result</td><td>${num(m.lpv)} portfolio visits, ${num(m.leads)} CV downloads</td><td>${num(t.videoViews)} views, ${num(t.profileViews)} profile views, ${num(t.likes)} likes</td></tr>
 <tr><td>CPM</td><td>${rp(m.cpm)}</td><td>${rp(t.cpm)}</td></tr>
-<tr><td>Delivered in</td><td>Malaysia + Singapore ✓</td><td>${esc(t.deliveredIn.join(', '))} ✗ (target: ${esc(t.targetMarkets.join(' / '))})</td></tr>`;
+<tr><td>Delivered in</td><td>${meta.byCountry?.length ? esc(meta.byCountry.map(c => `${c.name} ${num(c.impressions)}`).join(' · ')) + ' impressions' : 'Malaysia + Singapore (targeted)'}</td><td>${esc(t.deliveredIn.join(', '))} ✗ (target: ${esc(t.targetMarkets.join(' / '))})</td></tr>`;
 </script>
 </body>
 </html>
