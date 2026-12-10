@@ -233,6 +233,13 @@
   <p>© 2026 Arsenius Purbandono</p>
 </footer>
 
+<!-- live ads report FAB -->
+<aside class="ads-fab" id="adsFab">
+  <a href="ads-report.html" class="mono"><span class="rec">●</span> <b>LIVE</b> This person is running Meta Ads. <u>See the results →</u></a>
+  <button type="button" aria-label="Hide">✕</button>
+</aside>
+<script>try{if(sessionStorage.getItem("adsFab"))adsFab.hidden=true}catch{}adsFab.querySelector("button").onclick=()=>{adsFab.hidden=true;try{sessionStorage.setItem("adsFab",1)}catch{}}</script>
+
 <!-- screenshot viewer -->
 <dialog class="lightbox" id="lightbox" aria-label="Screenshot">
   <img id="lbImg" alt="">
