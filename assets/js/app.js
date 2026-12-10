@@ -77,6 +77,8 @@
       if (op === "hit") try { localStorage.setItem("seen", "1"); } catch {}
       $("#viewsN").textContent = d.value.toLocaleString("en-US");
       $("#views").hidden = false;
+      $("#sbViewsN").textContent = $("#viewsN").textContent;
+      $("#sbViews").hidden = false;
     }).catch(() => {});
   })();
 
