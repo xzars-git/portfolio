@@ -1,14 +1,17 @@
-// Meta Ads report API, read-only. Env: META_ACCESS_TOKEN (ads_read), META_AD_ACCOUNT_ID, optional META_API_VERSION.
+// Meta Ads report API, read-only. Env: META_ACCESS_TOKEN (ads_read), META_AD_ACCOUNT_ID, optional META_API_VERSION,
+// optional META_APP_SECRET (adds appsecret_proof to every call, so a leaked token alone can't be used from elsewhere).
 //   GET /api/meta?list     → a summary of every allowlisted Meta campaign
 //   GET /api/meta?c=<key>  → setup + results for one allowlisted campaign
 // Only campaign IDs from data/campaigns.json reach the Graph API, the token never leaves the server,
 // and the ad account ID is never returned. Only those two exact URLs are accepted, so extra query
 // parameters can't skip the CDN cache and use up Meta's rate limit.
 import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 
 const CONFIG = JSON.parse(readFileSync(new URL('../data/campaigns.json', import.meta.url), 'utf8'));
 const STATE = { coolUntil: 0 }; // per warm function instance
 const COOLDOWN_MS = 5 * 60 * 1000;
+const USAGE_LIMIT = 90; // % of a Meta rate limit; above this, rest before Meta starts refusing calls
 
 // Currencies whose budgets Meta stores without the x100 offset (Marketing API currency docs).
 const NO_OFFSET = new Set(['CLP', 'COP', 'CRC', 'HUF', 'ISK', 'IDR', 'JPY', 'KRW', 'PYG', 'TWD', 'VND']);
@@ -53,45 +56,83 @@ export function configErrors(config) {
 }
 
 // ---------- Graph API ----------
+const isRateLimit = code => [4, 17, 32, 613].includes(code) || (code >= 80000 && code < 80100);
 class MetaError extends Error {
   constructor(err = {}, status) {
     super(err.message || `HTTP ${status}`);
     this.code = err.code;
+    this.trace = err.fbtrace_id || null; // the ID Meta support asks for
+    // Worth one more try: a dropped connection, a Meta 5xx, or an error Meta marks as transient. Never a rate limit
+    // (retrying makes it last longer) and never a timeout (a second 9 s wait could outlast the function).
+    this.transient = !isRateLimit(err.code) && (err.code === 'network' || status >= 500 || err.is_transient === true);
   }
 }
-const ERROR_NAMES = { 190: 'token_expired', 4: 'rate_limited', 17: 'rate_limited', 32: 'rate_limited', 613: 'rate_limited',
-  10: 'permission_denied', timeout: 'upstream_timeout' };
+const ERROR_NAMES = { 190: 'token_expired', 10: 'permission_denied', timeout: 'upstream_timeout' };
 const errorName = e => ERROR_NAMES[e.code] ||
-  (e.code >= 80000 && e.code < 80100 ? 'rate_limited' : e.code >= 200 && e.code < 300 ? 'permission_denied' : 'upstream_failed');
+  (isRateLimit(e.code) ? 'rate_limited' : e.code >= 200 && e.code < 300 ? 'permission_denied' : 'upstream_failed');
 const ERROR_STATUS = { token_expired: 503, rate_limited: 503, upstream_timeout: 504 };
 
-function graphClient(env, fetchImpl) {
+// Meta reports how much of each rate limit is used, in percent, in these response headers.
+const USAGE_HEADERS = ['x-app-usage', 'x-ad-account-usage', 'x-business-use-case-usage', 'x-fb-ads-insights-throttle'];
+const USAGE_KEYS = new Set(['call_count', 'total_cputime', 'total_time', 'acc_id_util_pct', 'app_id_util_pct']);
+export function usagePct(headers) {
+  let max = 0;
+  const visit = (v, k) => {
+    if (v && typeof v === 'object') for (const [k2, v2] of Object.entries(v)) visit(v2, k2);
+    else if (USAGE_KEYS.has(k) && Number.isFinite(+v)) max = Math.max(max, +v);
+    else if (k === 'estimated_time_to_regain_access' && +v > 0) max = 100; // already blocked
+  };
+  for (const h of USAGE_HEADERS) {
+    const raw = headers?.get?.(h);
+    if (raw) try { visit(JSON.parse(raw)); } catch { /* a malformed header is not worth failing the request */ }
+  }
+  return max;
+}
+
+function graphClient(env, fetchImpl, sleep) {
   const base = `https://graph.facebook.com/${env.META_API_VERSION || 'v27.0'}/`;
-  const call = async url => {
+  const proof = env.META_APP_SECRET ? createHmac('sha256', env.META_APP_SECRET).update(env.META_ACCESS_TOKEN).digest('hex') : null;
+  const signed = url => {
+    if (!proof) return url;
+    const u = new URL(url);
+    u.searchParams.set('appsecret_proof', proof);
+    return String(u);
+  };
+  const client = { usage: 0 };
+  const once = async url => {
     let r;
     try {
       r = await fetchImpl(url, { headers: { Authorization: `Bearer ${env.META_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(9000) });
     } catch (e) {
       throw new MetaError({ message: e.message, code: e.name === 'TimeoutError' ? 'timeout' : 'network' });
     }
+    client.usage = Math.max(client.usage, usagePct(r.headers));
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new MetaError(j.error, r.status);
     return j;
   };
-  return {
-    one: (path, params) => call(`${base}${path}?${new URLSearchParams(params)}`),
-    // Every row of an edge, following Meta's paging links (only ever to graph.facebook.com).
-    async all(path, params) {
-      const rows = [];
-      let url = `${base}${path}?${new URLSearchParams({ limit: '500', ...params })}`;
-      for (let page = 0; page < 20 && url; page++) {
-        const j = await call(url);
-        rows.push(...(j.data || []));
-        url = j.paging?.next?.startsWith('https://graph.facebook.com/') ? j.paging.next : null;
-      }
-      return rows;
-    },
+  const call = async url => {
+    try {
+      return await once(url);
+    } catch (e) {
+      if (!e.transient) throw e;
+      await sleep(250 + Math.random() * 250); // jitter, so parallel calls don't retry in lockstep
+      return once(url);
+    }
   };
+  client.one = (path, params) => call(signed(`${base}${path}?${new URLSearchParams(params)}`));
+  // Every row of an edge, following Meta's paging links (only ever to graph.facebook.com).
+  client.all = async (path, params) => {
+    const rows = [];
+    let url = `${base}${path}?${new URLSearchParams({ limit: '500', ...params })}`;
+    for (let page = 0; page < 20 && url; page++) {
+      const j = await call(signed(url));
+      rows.push(...(j.data || []));
+      url = j.paging?.next?.startsWith('https://graph.facebook.com/') ? j.paging.next : null;
+    }
+    return rows;
+  };
+  return client;
 }
 
 // ---------- normalizing ----------
@@ -239,7 +280,7 @@ async function listCampaigns(entries, g, now) {
         currency: rows[0]?.account_currency || null, totals: rows[0] ? metricsRow(rows[0]) : null };
     } catch (err) {
       if (['token_expired', 'rate_limited'].includes(errorName(err))) throw err;
-      console.error('meta list', e.key, err.code, err.message);
+      console.error('meta list', e.key, err.code, err.trace, err.message);
       return { key: e.key, error: errorName(err) };
     }
   }));
@@ -256,7 +297,7 @@ async function campaignReport(entry, g, env, now) {
   const optional = (name, promise) => promise.catch(err => {
     warnings.add(name);
     rateLimited ||= errorName(err) === 'rate_limited';
-    console.error('meta optional', name, err.code, err.message);
+    console.error('meta optional', name, err.code, err.trace, err.message);
     return null;
   });
   const insights = params => g.all(`${id}/insights`, { ...preset, ...params });
@@ -345,7 +386,8 @@ async function campaignReport(entry, g, env, now) {
 }
 
 // Pure request logic, so the tests can run it with a fake fetch. `search` is the raw query string.
-export async function run(method, search, { config = CONFIG, env = process.env, fetchImpl = fetch, now = Date.now(), state = STATE } = {}) {
+export async function run(method, search, { config = CONFIG, env = process.env, fetchImpl = fetch, now = Date.now(), state = STATE,
+  sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const reply = (status, body, maxAge = 0) => ({
     status, body, cache: maxAge ? `s-maxage=${maxAge}, stale-while-revalidate=86400` : 'no-store',
   });
@@ -361,7 +403,7 @@ export async function run(method, search, { config = CONFIG, env = process.env, 
   // After a rate limit, leave Meta alone for a while: every extra call makes the limit last longer.
   if (now < state.coolUntil) return reply(503, { error: 'rate_limited' });
 
-  const g = graphClient(env, fetchImpl);
+  const g = graphClient(env, fetchImpl, sleep);
   try {
     if (!entry) {
       for (const e of entries.filter(e => !isMetaId(e.metaCampaignId))) console.error('meta config: bad metaCampaignId for', e.key);
@@ -377,8 +419,14 @@ export async function run(method, search, { config = CONFIG, env = process.env, 
     }
     const name = errorName(err);
     if (name === 'rate_limited') state.coolUntil = now + COOLDOWN_MS;
-    console.error('meta upstream', err.code, err.message);
+    console.error('meta upstream', err.code, err.trace, err.message);
     return reply(ERROR_STATUS[name] || 502, { error: name });
+  } finally {
+    // Close to a limit: rest now, before Meta blocks the token (a block lasts longer than our cooldown).
+    if (g.usage >= USAGE_LIMIT) {
+      state.coolUntil = Math.max(state.coolUntil, now + COOLDOWN_MS);
+      console.warn('meta usage high, cooling down', g.usage);
+    }
   }
 }
 

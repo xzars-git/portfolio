@@ -123,7 +123,7 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 ### Normalized format (API → page)
 `{ source, fetchedAt, apiVersion, attribution, campaign{…}, adsets[{targeting, optimizationGoal, budget, schedule, learningStage}], ads[{name, status, creative{imageUrl, body, title, cta, link}}], totals{…}, actions{type: value}, breakdowns{country[], placement[], ageGender[]}, daily[] }`
 
-## 7. API (`api/meta.mjs`, replaces `meta-insights.mjs`)
+## 7. API (`api/meta.mjs`; the old `meta-insights.mjs` was deleted on 2026-12-11)
 - `GET /api/meta?list`: returns the campaigns that are in the allowlist **and** visible to the token. Unknown IDs are never returned.
 - `GET /api/meta?c=<key>`: looks up `metaCampaignId` in the allowlist, then fetches A2–A6 from RESEARCH §3 in parallel and normalizes them.
 - **Security:**
@@ -133,7 +133,10 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
   - The ad account ID is not returned in the response.
   - Only the exact URLs `?list` and `?c=<key>` are accepted. Anything else returns 400, so extra parameters can't skip the CDN cache and use up Meta's rate limit. (Learned on 2026-12-10: cache-busted test requests hit the development-tier limit within minutes.)
 - **Cache:** `s-maxage=3600, stale-while-revalidate=86400`. Ended campaigns use `s-maxage=86400`. Partial responses (any `warnings`) use `s-maxage=300`.
-- **Rate limits:** after a rate-limit error, the function makes no Meta calls for 5 minutes (per warm instance) and returns `503 rate_limited`.
+- **Rate limits:** after a rate-limit error, the function makes no Meta calls for 5 minutes (per warm instance) and returns `503 rate_limited`. The same cooldown starts early when Meta's usage headers (`x-app-usage`, `x-ad-account-usage`, `x-business-use-case-usage`, `x-fb-ads-insights-throttle`) report 90% or more.
+- **Retries:** one retry after 250–500 ms, only for transient failures (network error, HTTP 5xx, or Meta's `is_transient`). Rate-limit, auth and permission errors are never retried. Timeouts (9 s) are not retried either, so one request stays under Vercel's limit.
+- **Logs:** error code and Meta's `fbtrace_id` (what Meta support asks for). Never the URL or the token.
+- **`appsecret_proof`:** HMAC-SHA256 of the token with `META_APP_SECRET`, added to every call (including paging links) only when that env var is set.
 - **Targeting in plain language:** `/{adset}/targetingsentencelines` gives Meta's own summary (languages, Advantage+ audience, placements), shown as `adsets[].summary`.
 - **Fallback:** if the API fails, the page uses `data/snapshots/<key>.json`. A small script (`scripts/snapshot.mjs`) writes this file from the live API so the page has a backup.
 - **Token health:** if Meta returns error code 190 (expired token), the API returns `{error:"token_expired"}`, and the page shows "SNAPSHOT · token expired".
@@ -180,7 +183,7 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 | 3 | `rules.js` + sections 2 + 3 (metric tree, CI, breakdowns, daily chart) | 4 fixture tests pass |
 | 4 | Glossary + tooltip component | Coverage test passes. Keyboard and touch both work. |
 | 5 | Section 5 theory cards. Change every **verify** item in RESEARCH.md to a primary source, or label it S. | Every claim has a link |
-| 6 | TikTok manual entry, snapshot script, remove the old `meta-insights.mjs` and `ads-insights.js` | The old URL redirects to the new report |
+| 6 | TikTok manual entry, snapshot script, remove the old `ads-insights.js` (`meta-insights.mjs` already removed in phase 5 hardening) | The old URL redirects to the new report |
 | 7 | Deploy + live check + update the case study PDF with the final numbers | Badge shows LIVE, and all 5 tabs show on production |
 
 ## 11. Risks

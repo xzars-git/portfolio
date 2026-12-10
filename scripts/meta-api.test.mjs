@@ -1,7 +1,8 @@
 // node scripts/meta-api.test.mjs — api/meta.mjs against a fake Graph API, plus checks on the real data files.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
-import { run, configErrors } from '../api/meta.mjs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { createHash, createHmac } from 'node:crypto';
+import { run, configErrors, usagePct } from '../api/meta.mjs';
 
 let failed = 0;
 async function test(name, fn) {
@@ -105,7 +106,7 @@ function route(path, p) {
   throw new Error(`unexpected Graph call: ${path}`);
 }
 
-const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+const json = (body, status = 200, headers = {}) => ({ ok: status < 400, status, headers: new Headers(headers), json: async () => body });
 const metaError = code => () => json({ error: { message: 'boom', code } }, 400);
 let calls = [];
 const fakeMeta = (overrides = {}) => async (url, opts) => {
@@ -118,7 +119,7 @@ const fakeMeta = (overrides = {}) => async (url, opts) => {
 const call = (search, overrides, extra = {}) => {
   calls = [];
   return run(extra.method || 'GET', search, { config, env: extra.env || env, fetchImpl: extra.fetchImpl || fakeMeta(overrides),
-    now: extra.now || ENDED, state: extra.state || { coolUntil: 0 } });
+    now: extra.now || ENDED, state: extra.state || { coolUntil: 0 }, sleep: async () => {} });
 };
 const REPORT = 'c=traffic-test';
 
@@ -257,6 +258,45 @@ await test('network failure and timeout map to generic errors', async () => {
   assert.deepEqual([slow.status, slow.body], [504, { error: 'upstream_timeout' }]);
 });
 
+await test('reliability: a transient Meta error is retried once; rate limits and auth errors are not', async () => {
+  let n = 0;
+  const flaky = () => (++n === 1
+    ? json({ error: { message: 'Service temporarily unavailable', code: 2, is_transient: true, fbtrace_id: 'T1' } }, 500) : json(DATA.totals()));
+  assert.equal((await call(REPORT, { totals: flaky })).status, 200);
+  assert.equal(n, 2);
+  for (const code of [17, 190, 100]) {
+    let tries = 0;
+    await call(REPORT, { totals: () => (tries++, metaError(code)()) });
+    assert.equal(tries, 1, `code ${code} must not be retried`);
+  }
+  let down = 0;
+  const r = await call(REPORT, { totals: () => (down++, json({ error: { message: 'down', code: 1 } }, 503)) });
+  assert.deepEqual([r.status, down], [502, 2], 'one retry, then a generic error');
+});
+
+await test('rate limits: high usage in Meta\'s headers starts the cooldown before Meta blocks the token', async () => {
+  const usage = JSON.stringify({ 123: [{ type: 'ads_insights', call_count: 95, total_cputime: 10, total_time: 12, estimated_time_to_regain_access: 0 }] });
+  const busy = { coolUntil: 0 };
+  assert.equal((await call(REPORT, { campaign: () => json(DATA.campaign(), 200, { 'x-business-use-case-usage': usage }) }, { state: busy })).status, 200);
+  assert.ok(busy.coolUntil > ENDED, 'cooldown started');
+  const calm = { coolUntil: 0 };
+  await call(REPORT, { campaign: () => json(DATA.campaign(), 200, { 'x-app-usage': '{"call_count":20,"total_cputime":5,"total_time":5}' }) }, { state: calm });
+  assert.equal(calm.coolUntil, 0);
+  assert.equal(usagePct(new Headers({ 'x-fb-ads-insights-throttle': '{"app_id_util_pct":91.5,"acc_id_util_pct":3}' })), 91.5);
+  assert.equal(usagePct(new Headers({ 'x-ad-account-usage': 'not json' })), 0);
+  assert.equal(usagePct(undefined), 0);
+});
+
+await test('security: appsecret_proof is sent only when META_APP_SECRET is set, on every call and page', async () => {
+  await call(REPORT);
+  assert.ok(calls.every(c => !c.url.includes('appsecret_proof')));
+  await call(REPORT, {}, { env: { ...env, META_APP_SECRET: 'APP_SECRET' } });
+  const want = createHmac('sha256', 'APP_SECRET').update('SECRET_TOKEN').digest('hex');
+  assert.ok(calls.length >= 10 && calls.every(c => new URL(c.url).searchParams.get('appsecret_proof') === want));
+  assert.ok(calls.some(c => c.url.includes('/next-page?')), 'paging links are signed too');
+  assert.ok(calls.every(c => !c.url.includes('APP_SECRET')), 'the secret itself never leaves the server');
+});
+
 await test('request validation', async () => {
   assert.equal((await call(REPORT, {}, { method: 'POST' })).status, 405);
   assert.equal((await call('c=nope')).status, 404);
@@ -309,6 +349,41 @@ await test('data/campaigns.json: creatives exist and benchmarks resolve', () => 
 
 await test('data/campaigns.json: no config errors', () => {
   assert.deepEqual(configErrors(real), []);
+});
+
+// Snapshots are downloaded and committed by hand, so guard every public file against a pasted token or account ID.
+await test('security: no access token, ad account ID or account_id in any public file', () => {
+  const text = /\.(json|js|mjs|html|css|csv|md|svg|txt)$/i;
+  const files = [
+    ...readdirSync(new URL('../', import.meta.url)).filter(f => text.test(f)),
+    ...['data', 'assets', 'api', 'ads'].flatMap(root => readdirSync(new URL(`../${root}/`, import.meta.url), { recursive: true })
+      .filter(f => text.test(f)).map(f => `${root}/${f.replaceAll('\\', '/')}`)),
+  ];
+  assert.ok(files.length > 20);
+  const bad = files.flatMap(f => {
+    const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    return [/EAA[A-Za-z0-9]{30,}/, /act_\d{6,}/, /"account_id"/].filter(re => re.test(s)).map(re => `${f}: ${re}`);
+  });
+  assert.deepEqual(bad, []);
+});
+
+await test('security: headers in vercel.json; the CSP allows exactly the page\'s inline script', () => {
+  const vc = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const get = (src, key) => vc.headers.find(h => h.source === src)?.headers.find(h => h.key === key)?.value;
+  assert.equal(get('/(.*)', 'X-Content-Type-Options'), 'nosniff');
+  assert.equal(get('/(.*)', 'X-Frame-Options'), 'DENY');
+  assert.ok(get('/(.*)', 'Referrer-Policy') && get('/(.*)', 'Permissions-Policy'));
+  const [csp, csp2] = ['/ads', '/ads/(.*)'].map(s => get(s, 'Content-Security-Policy') ?? get(s, 'Content-Security-Policy-Report-Only'));
+  assert.ok(csp && csp === csp2, 'the same CSP on /ads and /ads/…');
+  assert.match(csp, /object-src 'none'.*base-uri 'none'.*frame-ancestors 'none'/);
+  assert.doesNotMatch(csp.match(/script-src[^;]*/)[0], /unsafe/, 'scripts stay strict');
+  const page = readFileSync(new URL('../ads/index.html', import.meta.url), 'utf8');
+  for (const [, body] of page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+    assert.ok(csp.includes(`'sha256-${createHash('sha256').update(body).digest('base64')}'`), 'an inline script is missing from the CSP');
+  }
+  assert.doesNotMatch(page, /\son[a-z]+\s*=/i, 'no inline event handlers');
+  assert.match(get('/api/(.*)', 'Content-Security-Policy'), /default-src 'none'/);
+  assert.ok(!existsSync(new URL('../api/meta-insights.mjs', import.meta.url)), 'the old account-wide endpoint stays deleted');
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

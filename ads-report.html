@@ -118,9 +118,15 @@ const num = n => Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const snap = await fetch('data/ads-snapshot.json').then(r => r.json());
+// Live numbers from the allowlisted report API (the old account-wide endpoint is gone). Phase 6 retires this page.
 try {
-  const r = await fetch('api/meta-insights');
-  if (r.ok) snap.meta = { ...snap.meta, ...(await r.json()) };
+  const r = await fetch('/api/meta?c=hire-me-meme-2026-12');
+  if (r.ok) {
+    const d = await r.json(), b = d.breakdowns || {};
+    snap.meta = { ...snap.meta, source: d.source, fetchedAt: d.fetchedAt, period: d.period, totals: d.totals,
+      byCountry: (b.country || []).map(x => ({ name: x.dims.country, ...x })),
+      byPlacement: (b.placement || []).map(x => ({ name: `${x.dims.publisher_platform} · ${String(x.dims.platform_position).replace(/_/g, ' ')}`, ...x })) };
+  }
 } catch {}
 
 const meta = snap.meta, m = metrics(meta.totals);
