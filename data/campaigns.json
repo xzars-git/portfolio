@@ -17,8 +17,8 @@
       ],
       "decisions": [
         { "decision": "Objective: Traffic, optimised for landing page views", "why": "No conversion history yet, and a landing page view only counts people whose page actually loaded." },
-        { "decision": "Malaysia + Singapore, age 25–50, HR and recruiter interests", "why": "The job markets I am applying to, and the people who hire." },
-        { "decision": "Manual placements: Facebook and Instagram feeds, Stories and Reels; Audience Network off", "why": "Avoid low-quality traffic from apps outside Meta." },
+        { "decision": "Malaysia + Singapore, age 25 and over, recruiter and HR job titles", "why": "The job markets I am applying to, and the people who hire." },
+        { "decision": "Manual placements on Facebook, Instagram, WhatsApp and Threads; Audience Network off", "why": "Stay inside Meta's own apps and avoid low-quality traffic from partner apps." },
         { "decision": "Rp25,000 per day for 2 days, paid from a Rp50,000 prepaid balance", "why": "A lifetime budget needed at least Rp300,000. A prepaid balance is a hard stop: ads pause at Rp0." },
         { "decision": "One image in three ratios (1:1, 9:16, 1.91:1) instead of a 3-card carousel", "why": "One clear message, and each placement gets a crop made for it." },
         { "decision": "Enhancements that change the image or text turned off; Meta AI image generation declined", "why": "Keep my real face and exact words. Authenticity matters in a hiring ad." },

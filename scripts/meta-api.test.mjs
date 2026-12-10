@@ -31,13 +31,13 @@ const DATA = {
   adsets: () => page([{
     id: '222', name: 'MY+SG – HR interests – 25-50', status: 'ACTIVE', effective_status: 'ACTIVE',
     optimization_goal: 'LANDING_PAGE_VIEWS', billing_event: 'IMPRESSIONS', bid_strategy: 'LOWEST_COST_WITHOUT_CAP',
-    daily_budget: '25000', start_time: '2026-12-09T13:00:00+0700', end_time: '2026-12-10T23:59:00+0700', destination_type: 'WEBSITE',
-    attribution_spec: [{ event_type: 'CLICK_THROUGH', window_days: 7 }, { event_type: 'VIEW_THROUGH', window_days: 1 }],
+    daily_budget: '25000', start_time: '2026-12-09T13:00:00+0700', end_time: '2026-12-10T23:59:00+0700', destination_type: 'UNDEFINED',
+    attribution_spec: [{ event_type: 'CLICK_THROUGH', window_days: 1 }],
     targeting: {
-      age_min: 25, age_max: 50, geo_locations: { countries: ['MY', 'SG'], location_types: ['home', 'recent'] },
+      age_min: 25, age_max: 65, age_range: [25, 55], geo_locations: { countries: ['MY', 'SG'], location_types: ['home', 'recent'] },
       flexible_spec: [{ interests: [{ id: '1', name: 'Recruitment' }, { id: '2', name: 'Human resources' }] }, { work_positions: [{ id: '3', name: 'Recruiter' }] }],
       publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'],
-      instagram_positions: ['stream', 'story', 'reels'], device_platforms: ['mobile', 'desktop'], targeting_automation: { advantage_audience: 0 },
+      instagram_positions: ['stream', 'story', 'reels'], device_platforms: ['mobile', 'desktop'], targeting_automation: { advantage_audience: 1 },
     },
   }]),
   learning: () => page([{ id: '222', learning_stage_info: { status: 'SUCCESS', conversions: 54 } }]),
@@ -50,8 +50,8 @@ const DATA = {
       bodies: [{ text: 'Dear MY & SG companies, please hire me.' }], titles: [{ text: 'Flutter dev, open to MY / SG' }],
       link_urls: [{ website_url: 'https://arsenius-portfolio.vercel.app/' }], call_to_action_types: ['LEARN_MORE'],
       asset_customization_rules: [
-        { customization_spec: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'] }, image_label: { name: 'sq' } },
-        { customization_spec: { publisher_platforms: ['instagram'], instagram_positions: ['story', 'reels'] }, image_label: { name: 'tall' } },
+        { customization_spec: { age_min: 13, age_max: 65 }, image_label: { name: 'sq' }, priority: 3 }, // no platforms = the default image
+        { customization_spec: { publisher_platforms: ['instagram', 'whatsapp'], instagram_positions: ['story', 'reels'] }, image_label: { name: 'tall' }, priority: 1 },
       ],
     },
   } }]),
@@ -59,7 +59,7 @@ const DATA = {
     account_id: '987654321', spend: '28668', impressions: '1117', reach: '1003', frequency: '1.113659', cpm: '25665.17', clicks: '80',
     ctr: '7.16', cpc: '358.35', inline_link_clicks: '63', inline_link_click_ctr: '5.64', cost_per_inline_link_click: '455.05',
     outbound_clicks: [A('outbound_click', 60)], actions, cost_per_action_type: [A('landing_page_view', 530.89)],
-    objective: 'OUTCOME_TRAFFIC', optimization_goal: 'LANDING_PAGE_VIEWS', account_currency: 'IDR', attribution_setting: '7d_click_1d_view',
+    objective: 'OUTCOME_TRAFFIC', optimization_goal: 'LANDING_PAGE_VIEWS', account_currency: 'IDR', attribution_setting: '1d_view_7d_click',
     date_start: '2026-12-09', date_stop: '2026-12-10',
   }]),
   listInsights: () => page([{ spend: '28668', impressions: '1117', reach: '1003', clicks: '80', inline_link_clicks: '63', actions, account_currency: 'IDR' }]),
@@ -80,6 +80,10 @@ const DATA = {
     { hash: 'htall', url: 'https://scontent.example/tall.jpg', permalink_url: 'https://www.facebook.com/ads/image/?d=tall', width: 1080, height: 1920 },
   ]),
   account: () => ({ id: 'act_987654321', currency: 'IDR' }),
+  sentences: () => ({ id: '222/targetingsentencelines', targetingsentencelines: [
+    { content: 'Location - Living In:', children: ['Malaysia', 'Singapore'] },
+    { content: 'Language:', children: ['English (UK), English (US) or Malay'] },
+  ] }),
 };
 const BREAKDOWN_ROUTES = { country: 'country', 'publisher_platform,platform_position': 'placement', 'age,gender': 'ageGender',
   hourly_stats_aggregated_by_advertiser_time_zone: 'hourOfDay' };
@@ -88,6 +92,7 @@ function route(path, p) {
   const fields = p.fields || '';
   if (path === CID) return fields.includes('adsets{') ? 'campaignList' : 'campaign';
   if (path === `${CID}/adsets`) return fields === 'id,learning_stage_info' ? 'learning' : 'adsets';
+  if (path === '222/targetingsentencelines') return 'sentences';
   if (path === `${CID}/ads`) return fields.startsWith('id,creative{') ? 'creatives' : 'ads';
   if (path === `${CID}/insights`) {
     if (p.level === 'ad') return 'adResults';
@@ -124,22 +129,27 @@ await test('report: campaign, ad set, budget and attribution', async () => {
   assert.equal(b.status, 'ended');
   assert.match(cache, /^s-maxage=86400/);
   assert.deepEqual(b.period, { start: '2026-12-09', end: '2026-12-10' });
-  assert.deepEqual(b.attribution, { setting: '7d_click_1d_view', label: '7-day click, 1-day view' });
+  // The numbers use the insights setting; the ad set keeps its own (narrower) setting.
+  assert.deepEqual(b.attribution, { setting: '1d_view_7d_click', label: '7-day click, 1-day view' });
   assert.equal(b.campaign.objective, 'OUTCOME_TRAFFIC');
   assert.equal(b.campaign.end, '2026-12-10T23:59:00+07:00');
   const s = b.adsets[0];
   assert.deepEqual(s.budget, { type: 'daily', amount: 25000 }); // IDR has no x100 offset
   assert.deepEqual(s.schedule, { start: '2026-12-09T13:00:00+07:00', end: '2026-12-10T23:59:00+07:00' });
+  assert.equal(s.attribution, '1-day click');
+  assert.equal(s.destinationType, null);
   assert.deepEqual(s.learningStage, { status: 'SUCCESS', conversions: 54 });
+  assert.deepEqual(s.summary[1], { label: 'Language:', items: ['English (UK), English (US) or Malay'] });
 });
 
 await test('report: targeting and placements', async () => {
   const t = (await call({ c: 'traffic-test' })).body.adsets[0].targeting;
   assert.deepEqual(t.countries, ['MY', 'SG']);
-  assert.deepEqual([t.ageMin, t.ageMax], [25, 50]);
+  assert.deepEqual([t.ageMin, t.ageMax], [25, 65]);
+  assert.deepEqual(t.ageSuggestion, { min: 25, max: 55 });
   assert.deepEqual(t.genders, []);
   assert.deepEqual(t.detailed.map(g => g.map(i => i.name)), [['Recruitment', 'Human resources'], ['Recruiter']]);
-  assert.equal(t.advantageAudience, false);
+  assert.equal(t.advantageAudience, true);
   assert.equal(t.placements.automatic, false);
   assert.deepEqual(t.placements.positions.instagram, ['stream', 'story', 'reels']);
 });
@@ -157,7 +167,7 @@ await test('report: creative with placement images resolved to permalinks', asyn
   assert.equal(c.format, 'asset_feed');
   assert.equal(c.body, 'Dear MY & SG companies, please hire me.');
   assert.deepEqual([c.cta, c.link, c.urlTags], ['LEARN_MORE', 'https://arsenius-portfolio.vercel.app/', 'utm_source=meta&utm_medium=paid']);
-  assert.deepEqual(c.images.map(i => i.placements), [['facebook feed', 'instagram stream'], ['instagram story', 'instagram reels']]);
+  assert.deepEqual(c.images.map(i => [i.default, i.placements]), [[true, []], [false, ['instagram story', 'instagram reels', 'whatsapp']]]);
   assert.deepEqual([c.images[1].permalink, c.images[1].height], ['https://www.facebook.com/ads/image/?d=tall', 1920]);
   assert.deepEqual(ad.rankings, { quality: 'AVERAGE', engagement: 'ABOVE_AVERAGE_35', conversion: 'UNKNOWN' });
 });
@@ -195,11 +205,12 @@ await test('running campaign: status active, cached 1 hour', async () => {
 });
 
 await test('optional calls fail softly into warnings', async () => {
-  const { status, body } = await call({ c: 'traffic-test' }, { ageGender: metaError(100), creatives: metaError(100) });
+  const { status, body } = await call({ c: 'traffic-test' }, { ageGender: metaError(100), creatives: metaError(100), sentences: metaError(100) });
   assert.equal(status, 200);
-  assert.deepEqual(body.warnings.sort(), ['ageGender', 'creatives']);
+  assert.deepEqual(body.warnings.sort(), ['ageGender', 'creatives', 'targetingSummary']);
   assert.equal(body.breakdowns.ageGender, null);
   assert.equal(body.ads[0].creative, null);
+  assert.equal(body.adsets[0].summary, null);
 });
 
 // ---------- errors ----------

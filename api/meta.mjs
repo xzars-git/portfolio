@@ -125,6 +125,12 @@ const ATTRIBUTION = { CLICK_THROUGH: 'click', VIEW_THROUGH: 'view', ENGAGED_VIDE
 const attributionLabel = spec => (spec?.length
   ? spec.map(s => `${s.window_days}-day ${ATTRIBUTION[s.event_type] || String(s.event_type).toLowerCase().replace(/_/g, ' ')}`).join(', ')
   : null);
+// Insights name the setting used for their numbers, e.g. "1d_view_7d_click". It can differ from the ad set's own setting.
+const SETTING_WORDS = ['click', 'view', 'ev'];
+const settingLabel = s => {
+  const parts = [...String(s || '').matchAll(/(\d+)d_(click|view|ev)(?=_|$)/g)].sort((a, b) => SETTING_WORDS.indexOf(a[2]) - SETTING_WORDS.indexOf(b[2]));
+  return parts.length ? parts.map(([, days, w]) => `${days}-day ${w === 'ev' ? 'engaged view' : w}`).join(', ') : s || null;
+};
 
 const GENDERS = { 1: 'male', 2: 'female' };
 const DETAILED_KEYS = ['interests', 'behaviors', 'work_positions', 'work_employers', 'industries', 'life_events',
@@ -142,9 +148,11 @@ function targeting(t = {}) {
     excludedCountries: t.excluded_geo_locations?.countries || [],
     ageMin: t.age_min ?? null,
     ageMax: t.age_max ?? null,
+    ageSuggestion: t.age_range ? { min: t.age_range[0], max: t.age_range[1] } : null,
     genders: (t.genders || []).map(g => GENDERS[g] || String(g)), // empty = everyone
-    locales: t.locales || [], // Meta locale IDs
-    // People must match every group, and any one item inside a group.
+    locales: t.locales || [], // Meta locale IDs; names are in the ad set's `summary`
+    // People must match every group, and any one item inside a group. With Advantage+ audience on,
+    // these groups and ageSuggestion are only suggestions: Meta may show the ad to people outside them.
     detailed: [top, ...(t.flexible_spec || []).map(detailedGroup)].filter(g => g.length),
     excluded: t.exclusions ? detailedGroup(t.exclusions) : [],
     customAudiences: (t.custom_audiences || []).map(a => a.name),
@@ -162,7 +170,7 @@ function targeting(t = {}) {
 }
 
 const placementList = spec => (spec?.publisher_platforms || [])
-  .flatMap(p => (spec[`${p}_positions`] || ['all']).map(pos => `${p} ${pos}`));
+  .flatMap(p => (spec[`${p}_positions`] || [null]).map(pos => (pos ? `${p} ${pos}` : p)));
 const firstText = list => list?.[0]?.text ?? null;
 
 function creative(c) {
@@ -175,8 +183,10 @@ function creative(c) {
     const rules = feed.asset_customization_rules || [];
     images = feed.images.map(img => {
       const labels = (img.adlabels || []).map(l => l.name);
-      return { hash: img.hash || null, url: img.url || null,
-        placements: rules.filter(r => labels.includes(r.image_label?.name)).flatMap(r => placementList(r.customization_spec)) };
+      const own = rules.filter(r => labels.includes(r.image_label?.name));
+      return { hash: img.hash || null, url: img.url || null, placements: own.flatMap(r => placementList(r.customization_spec)),
+        // A rule without platforms covers every placement that no other rule names.
+        default: own.some(r => !r.customization_spec?.publisher_platforms) };
     });
   } else if (ld.child_attachments) {
     images = ld.child_attachments.map(a => ({ hash: a.image_hash || null, url: a.picture || null, placements: [],
@@ -236,10 +246,10 @@ async function campaignReport(entry, g, env, now) {
   const id = entry.metaCampaignId;
   const acct = String(env.META_AD_ACCOUNT_ID || '').replace(/^act_/, '');
   const preset = { date_preset: 'maximum' };
-  const warnings = [];
+  const warnings = new Set();
   // Nice-to-have calls: a failure becomes a warning, not an error page.
   const optional = (name, promise) => promise.catch(err => {
-    warnings.push(name);
+    warnings.add(name);
     console.error('meta optional', name, err.code, err.message);
     return null;
   });
@@ -278,15 +288,18 @@ async function campaignReport(entry, g, env, now) {
     };
   });
 
-  // Image hashes → URLs. permalink_url is the stable one; creative image URLs expire.
+  // Second round: image hashes → URLs (permalink_url is the stable one; creative image URLs expire),
+  // and Meta's own plain-language targeting summary for each ad set.
   const hashes = [...new Set(normAds.flatMap(a => a.creative?.images.map(i => i.hash) || []).filter(Boolean))];
-  if (hashes.length && acct) {
-    const found = await optional('images', g.all(`act_${acct}/adimages`, { hashes: JSON.stringify(hashes), fields: 'hash,url,permalink_url,width,height' }));
-    const byHash = Object.fromEntries((found || []).map(i => [i.hash, i]));
-    for (const img of normAds.flatMap(a => a.creative?.images || [])) {
-      const m = byHash[img.hash];
-      if (m) Object.assign(img, { url: img.url || m.url || null, permalink: m.permalink_url || null, width: m.width ?? null, height: m.height ?? null });
-    }
+  const [found, summaries] = await Promise.all([
+    hashes.length && acct ? optional('images', g.all(`act_${acct}/adimages`, { hashes: JSON.stringify(hashes), fields: 'hash,url,permalink_url,width,height' })) : null,
+    Promise.all(adsets.map(a => optional('targetingSummary', g.one(`${a.id}/targetingsentencelines`, {})
+      .then(j => (j.targetingsentencelines || []).map(l => ({ label: l.content, items: l.children || [] })))))),
+  ]);
+  const byHash = Object.fromEntries((found || []).map(i => [i.hash, i]));
+  for (const img of normAds.flatMap(a => a.creative?.images || [])) {
+    const m = byHash[img.hash];
+    if (m) Object.assign(img, { url: img.url || m.url || null, permalink: m.permalink_url || null, width: m.width ?? null, height: m.height ?? null });
   }
 
   const end = endTime(campaign, adsets);
@@ -298,27 +311,29 @@ async function campaignReport(entry, g, env, now) {
     source: 'live', platform: 'meta', key: entry.key,
     fetchedAt: new Date(now).toISOString(), apiVersion: env.META_API_VERSION || 'v27.0', currency, status,
     period: { start: t.date_start || null, end: t.date_stop || null },
-    attribution: { setting: t.attribution_setting || null, label: attributionLabel(adsets[0]?.attribution_spec) },
+    // The setting behind the numbers in this response. Each ad set also has its own setting (adsets[].attribution).
+    attribution: { setting: t.attribution_setting || null, label: settingLabel(t.attribution_setting) },
     campaign: {
       id: campaign.id, name: campaign.name, objective: campaign.objective, status: campaign.status,
       effectiveStatus: campaign.effective_status, buyingType: campaign.buying_type,
       start: iso(campaign.start_time), end, budget: budget(campaign, currency),
       specialAdCategories: campaign.special_ad_categories || [],
     },
-    adsets: adsets.map(a => ({
+    adsets: adsets.map((a, i) => ({
       id: a.id, name: a.name, status: a.status, effectiveStatus: a.effective_status,
       optimizationGoal: a.optimization_goal, billingEvent: a.billing_event, bidStrategy: a.bid_strategy || null,
-      destinationType: a.destination_type || null, budget: budget(a, currency),
+      destinationType: a.destination_type && a.destination_type !== 'UNDEFINED' ? a.destination_type : null, budget: budget(a, currency),
       schedule: { start: iso(a.start_time), end: iso(a.end_time) },
       attribution: attributionLabel(a.attribution_spec),
       learningStage: learnBy[a.id] ? { status: learnBy[a.id].status, conversions: learnBy[a.id].conversions ?? null } : null,
       targeting: targeting(a.targeting),
+      summary: summaries[i] || null,
     })),
     ads: normAds,
     totals: totalRows.length ? totals(t) : null,
     breakdowns,
     daily: daily && daily.map(r => ({ date: r.date_start, frequency: num(r.frequency), ...metricsRow(r) })),
-    warnings,
+    warnings: [...warnings],
     raw: { campaign, adsets, ads: ads.map(a => ({ ...a, creative: creativeBy[a.id] || null })), insights: totalRows[0] || null },
   });
   return { body, maxAge: status === 'ended' ? 86400 : 3600 };
