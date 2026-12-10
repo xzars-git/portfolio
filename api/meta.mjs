@@ -2,10 +2,13 @@
 //   GET /api/meta?list     → a summary of every allowlisted Meta campaign
 //   GET /api/meta?c=<key>  → setup + results for one allowlisted campaign
 // Only campaign IDs from data/campaigns.json reach the Graph API, the token never leaves the server,
-// and the ad account ID is never returned.
+// and the ad account ID is never returned. Only those two exact URLs are accepted, so extra query
+// parameters can't skip the CDN cache and use up Meta's rate limit.
 import { readFileSync } from 'node:fs';
 
 const CONFIG = JSON.parse(readFileSync(new URL('../data/campaigns.json', import.meta.url), 'utf8'));
+const STATE = { coolUntil: 0 }; // per warm function instance
+const COOLDOWN_MS = 5 * 60 * 1000;
 
 // Currencies whose budgets Meta stores without the x100 offset (Marketing API currency docs).
 const NO_OFFSET = new Set(['CLP', 'COP', 'CRC', 'HUF', 'ISK', 'IDR', 'JPY', 'KRW', 'PYG', 'TWD', 'VND']);
@@ -25,7 +28,7 @@ const TOTAL_FIELDS = 'spend,impressions,reach,frequency,cpm,cpp,clicks,ctr,cpc,u
 const ROW_FIELDS = 'spend,impressions,reach,clicks,inline_link_clicks,actions';
 const CAMPAIGN_FIELDS = 'id,name,objective,status,effective_status,buying_type,start_time,stop_time,daily_budget,lifetime_budget,special_ad_categories';
 const ADSET_FIELDS = 'id,name,status,effective_status,optimization_goal,billing_event,bid_strategy,daily_budget,lifetime_budget,' +
-  'start_time,end_time,destination_type,attribution_spec,targeting';
+  'start_time,end_time,destination_type,attribution_spec,learning_stage_info,targeting';
 const CREATIVE_FIELDS = 'id,name,title,body,call_to_action_type,image_url,image_hash,thumbnail_url,url_tags,object_type,object_story_spec,asset_feed_spec';
 const BREAKDOWNS = {
   country: 'country',
@@ -60,6 +63,7 @@ const ERROR_NAMES = { 190: 'token_expired', 4: 'rate_limited', 17: 'rate_limited
   10: 'permission_denied', timeout: 'upstream_timeout' };
 const errorName = e => ERROR_NAMES[e.code] ||
   (e.code >= 80000 && e.code < 80100 ? 'rate_limited' : e.code >= 200 && e.code < 300 ? 'permission_denied' : 'upstream_failed');
+const ERROR_STATUS = { token_expired: 503, rate_limited: 503, upstream_timeout: 504 };
 
 function graphClient(env, fetchImpl) {
   const base = `https://graph.facebook.com/${env.META_API_VERSION || 'v27.0'}/`;
@@ -234,7 +238,7 @@ async function listCampaigns(entries, g, now) {
       return { key: e.key, name: c.name, objective: c.objective, status: lifecycle(c, end, now), start: iso(c.start_time), end,
         currency: rows[0]?.account_currency || null, totals: rows[0] ? metricsRow(rows[0]) : null };
     } catch (err) {
-      if (err.code === 190) throw err;
+      if (['token_expired', 'rate_limited'].includes(errorName(err))) throw err;
       console.error('meta list', e.key, err.code, err.message);
       return { key: e.key, error: errorName(err) };
     }
@@ -247,21 +251,21 @@ async function campaignReport(entry, g, env, now) {
   const acct = String(env.META_AD_ACCOUNT_ID || '').replace(/^act_/, '');
   const preset = { date_preset: 'maximum' };
   const warnings = new Set();
+  let rateLimited = false;
   // Nice-to-have calls: a failure becomes a warning, not an error page.
   const optional = (name, promise) => promise.catch(err => {
     warnings.add(name);
+    rateLimited ||= errorName(err) === 'rate_limited';
     console.error('meta optional', name, err.code, err.message);
     return null;
   });
   const insights = params => g.all(`${id}/insights`, { ...preset, ...params });
 
-  const [campaign, adsets, ads, totalRows, account, learning, creatives, adRows, daily, ...breakdownRows] = await Promise.all([
+  const [campaign, adsets, ads, totalRows, creatives, adRows, daily, ...breakdownRows] = await Promise.all([
     g.one(id, { fields: CAMPAIGN_FIELDS }),
     g.all(`${id}/adsets`, { fields: ADSET_FIELDS }),
     g.all(`${id}/ads`, { fields: 'id,name,status,effective_status,adset_id' }),
     insights({ fields: TOTAL_FIELDS }),
-    acct ? optional('currency', g.one(`act_${acct}`, { fields: 'currency' })) : null,
-    optional('learningStage', g.all(`${id}/adsets`, { fields: 'id,learning_stage_info' })),
     optional('creatives', g.all(`${id}/ads`, { fields: `id,creative{${CREATIVE_FIELDS}}` })),
     optional('adResults', insights({ level: 'ad', fields: `ad_id,quality_ranking,engagement_rate_ranking,conversion_rate_ranking,${ROW_FIELDS}` })),
     optional('daily', insights({ fields: `${ROW_FIELDS},frequency,date_start`, time_increment: '1' })),
@@ -273,11 +277,8 @@ async function campaignReport(entry, g, env, now) {
   ]);
 
   const t = totalRows[0] || {};
-  const currency = t.account_currency || account?.currency || null;
-  const learnBy = Object.fromEntries((learning || []).map(a => [a.id, a.learning_stage_info]));
   const creativeBy = Object.fromEntries((creatives || []).map(a => [a.id, a.creative]));
   const resultBy = Object.fromEntries((adRows || []).map(r => [r.ad_id, r]));
-
   const normAds = ads.map(a => {
     const r = resultBy[a.id];
     return {
@@ -289,13 +290,16 @@ async function campaignReport(entry, g, env, now) {
   });
 
   // Second round: image hashes → URLs (permalink_url is the stable one; creative image URLs expire),
-  // and Meta's own plain-language targeting summary for each ad set.
+  // Meta's plain-language targeting summary per ad set, and the account currency, which insights
+  // already carry unless nothing has been delivered yet.
   const hashes = [...new Set(normAds.flatMap(a => a.creative?.images.map(i => i.hash) || []).filter(Boolean))];
-  const [found, summaries] = await Promise.all([
+  const [found, summaries, account] = await Promise.all([
     hashes.length && acct ? optional('images', g.all(`act_${acct}/adimages`, { hashes: JSON.stringify(hashes), fields: 'hash,url,permalink_url,width,height' })) : null,
     Promise.all(adsets.map(a => optional('targetingSummary', g.one(`${a.id}/targetingsentencelines`, {})
       .then(j => (j.targetingsentencelines || []).map(l => ({ label: l.content, items: l.children || [] })))))),
+    !t.account_currency && acct ? optional('currency', g.one(`act_${acct}`, { fields: 'currency' })) : null,
   ]);
+  const currency = t.account_currency || account?.currency || null;
   const byHash = Object.fromEntries((found || []).map(i => [i.hash, i]));
   for (const img of normAds.flatMap(a => a.creative?.images || [])) {
     const m = byHash[img.hash];
@@ -325,7 +329,7 @@ async function campaignReport(entry, g, env, now) {
       destinationType: a.destination_type && a.destination_type !== 'UNDEFINED' ? a.destination_type : null, budget: budget(a, currency),
       schedule: { start: iso(a.start_time), end: iso(a.end_time) },
       attribution: attributionLabel(a.attribution_spec),
-      learningStage: learnBy[a.id] ? { status: learnBy[a.id].status, conversions: learnBy[a.id].conversions ?? null } : null,
+      learningStage: a.learning_stage_info ? { status: a.learning_stage_info.status, conversions: a.learning_stage_info.conversions ?? null } : null,
       targeting: targeting(a.targeting),
       summary: summaries[i] || null,
     })),
@@ -336,42 +340,50 @@ async function campaignReport(entry, g, env, now) {
     warnings: [...warnings],
     raw: { campaign, adsets, ads: ads.map(a => ({ ...a, creative: creativeBy[a.id] || null })), insights: totalRows[0] || null },
   });
-  return { body, maxAge: status === 'ended' ? 86400 : 3600 };
+  // Partial data is only cached briefly, so a complete version replaces it soon.
+  return { body, rateLimited, maxAge: warnings.size ? 300 : status === 'ended' ? 86400 : 3600 };
 }
 
-// Pure request logic, so the tests can run it with a fake fetch.
-export async function run(method, query, { config = CONFIG, env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+// Pure request logic, so the tests can run it with a fake fetch. `search` is the raw query string.
+export async function run(method, search, { config = CONFIG, env = process.env, fetchImpl = fetch, now = Date.now(), state = STATE } = {}) {
   const reply = (status, body, maxAge = 0) => ({
     status, body, cache: maxAge ? `s-maxage=${maxAge}, stale-while-revalidate=86400` : 'no-store',
   });
   if (method !== 'GET' && method !== 'HEAD') return reply(405, { error: 'method_not_allowed' });
+  const key = /^c=([a-z0-9-]{1,64})$/.exec(search)?.[1];
+  if (search !== 'list' && !key) return reply(400, { error: 'bad_request' });
   if (!env.META_ACCESS_TOKEN) return reply(503, { error: 'not_configured' });
 
   const entries = (config.campaigns || []).filter(c => c.platform === 'meta');
+  const entry = key && entries.find(e => e.key === key);
+  if (key && !entry) return reply(404, { error: 'not_found' });
+  if (entry && !isMetaId(entry.metaCampaignId)) return reply(500, { error: 'config_error' });
+  // After a rate limit, leave Meta alone for a while: every extra call makes the limit last longer.
+  if (now < state.coolUntil) return reply(503, { error: 'rate_limited' });
+
   const g = graphClient(env, fetchImpl);
   try {
-    if ('list' in query) {
+    if (!entry) {
       for (const e of entries.filter(e => !isMetaId(e.metaCampaignId))) console.error('meta config: bad metaCampaignId for', e.key);
       return reply(200, await listCampaigns(entries.filter(e => isMetaId(e.metaCampaignId)), g, now), 3600);
     }
-    if (typeof query.c !== 'string') return reply(400, { error: 'bad_request' });
-    const entry = entries.find(e => e.key === query.c);
-    if (!entry) return reply(404, { error: 'not_found' });
-    if (!isMetaId(entry.metaCampaignId)) return reply(500, { error: 'config_error' });
-    const { body, maxAge } = await campaignReport(entry, g, env, now);
+    const { body, maxAge, rateLimited } = await campaignReport(entry, g, env, now);
+    if (rateLimited) state.coolUntil = now + COOLDOWN_MS;
     return reply(200, body, maxAge);
   } catch (err) {
     if (!(err instanceof MetaError)) {
       console.error('meta internal', err);
       return reply(500, { error: 'internal_error' });
     }
+    const name = errorName(err);
+    if (name === 'rate_limited') state.coolUntil = now + COOLDOWN_MS;
     console.error('meta upstream', err.code, err.message);
-    return reply(err.code === 190 ? 503 : err.code === 'timeout' ? 504 : 502, { error: errorName(err) });
+    return reply(ERROR_STATUS[name] || 502, { error: name });
   }
 }
 
 export default async function handler(req, res) {
-  const out = await run(req.method, req.query || {});
+  const out = await run(req.method, String(req.url || '').split('?')[1] || '');
   res.setHeader('Cache-Control', out.cache);
   res.status(out.status).json(out.body);
 }

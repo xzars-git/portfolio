@@ -32,7 +32,7 @@ const DATA = {
     id: '222', name: 'MY+SG – HR interests – 25-50', status: 'ACTIVE', effective_status: 'ACTIVE',
     optimization_goal: 'LANDING_PAGE_VIEWS', billing_event: 'IMPRESSIONS', bid_strategy: 'LOWEST_COST_WITHOUT_CAP',
     daily_budget: '25000', start_time: '2026-12-09T13:00:00+0700', end_time: '2026-12-10T23:59:00+0700', destination_type: 'UNDEFINED',
-    attribution_spec: [{ event_type: 'CLICK_THROUGH', window_days: 1 }],
+    attribution_spec: [{ event_type: 'CLICK_THROUGH', window_days: 1 }], learning_stage_info: { status: 'SUCCESS', conversions: 54 },
     targeting: {
       age_min: 25, age_max: 65, age_range: [25, 55], geo_locations: { countries: ['MY', 'SG'], location_types: ['home', 'recent'] },
       flexible_spec: [{ interests: [{ id: '1', name: 'Recruitment' }, { id: '2', name: 'Human resources' }] }, { work_positions: [{ id: '3', name: 'Recruiter' }] }],
@@ -40,7 +40,6 @@ const DATA = {
       instagram_positions: ['stream', 'story', 'reels'], device_platforms: ['mobile', 'desktop'], targeting_automation: { advantage_audience: 1 },
     },
   }]),
-  learning: () => page([{ id: '222', learning_stage_info: { status: 'SUCCESS', conversions: 54 } }]),
   ads: () => page([{ id: '333', name: 'Meme – Why hire me – v1', status: 'ACTIVE', effective_status: 'ACTIVE', adset_id: '222' }]),
   creatives: () => page([{ id: '333', creative: {
     id: '444', call_to_action_type: 'LEARN_MORE', url_tags: 'utm_source=meta&utm_medium=paid', thumbnail_url: 'https://scontent.example/t.jpg',
@@ -91,7 +90,7 @@ const BREAKDOWN_ROUTES = { country: 'country', 'publisher_platform,platform_posi
 function route(path, p) {
   const fields = p.fields || '';
   if (path === CID) return fields.includes('adsets{') ? 'campaignList' : 'campaign';
-  if (path === `${CID}/adsets`) return fields === 'id,learning_stage_info' ? 'learning' : 'adsets';
+  if (path === `${CID}/adsets`) return 'adsets';
   if (path === '222/targetingsentencelines') return 'sentences';
   if (path === `${CID}/ads`) return fields.startsWith('id,creative{') ? 'creatives' : 'ads';
   if (path === `${CID}/insights`) {
@@ -115,14 +114,17 @@ const fakeMeta = (overrides = {}) => async (url, opts) => {
   const name = route(u.pathname.replace('/v27.0/', ''), Object.fromEntries(u.searchParams));
   return (overrides[name] || (() => json(DATA[name]())))();
 };
-const call = (query, overrides, extra = {}) => {
+// `search` is the raw query string, exactly as the function receives it.
+const call = (search, overrides, extra = {}) => {
   calls = [];
-  return run(extra.method || 'GET', query, { config, env: extra.env || env, fetchImpl: extra.fetchImpl || fakeMeta(overrides), now: extra.now || ENDED });
+  return run(extra.method || 'GET', search, { config, env: extra.env || env, fetchImpl: extra.fetchImpl || fakeMeta(overrides),
+    now: extra.now || ENDED, state: extra.state || { coolUntil: 0 } });
 };
+const REPORT = 'c=traffic-test';
 
 // ---------- campaign report ----------
 await test('report: campaign, ad set, budget and attribution', async () => {
-  const { status, body: b, cache } = await call({ c: 'traffic-test' });
+  const { status, body: b, cache } = await call(REPORT);
   assert.equal(status, 200);
   assert.equal(b.source, 'live');
   assert.equal(b.currency, 'IDR');
@@ -143,7 +145,7 @@ await test('report: campaign, ad set, budget and attribution', async () => {
 });
 
 await test('report: targeting and placements', async () => {
-  const t = (await call({ c: 'traffic-test' })).body.adsets[0].targeting;
+  const t = (await call(REPORT)).body.adsets[0].targeting;
   assert.deepEqual(t.countries, ['MY', 'SG']);
   assert.deepEqual([t.ageMin, t.ageMax], [25, 65]);
   assert.deepEqual(t.ageSuggestion, { min: 25, max: 55 });
@@ -155,14 +157,14 @@ await test('report: targeting and placements', async () => {
 });
 
 await test('report: totals and action groups', async () => {
-  const t = (await call({ c: 'traffic-test' })).body.totals;
+  const t = (await call(REPORT)).body.totals;
   assert.deepEqual([t.spend, t.impressions, t.reach, t.linkClicks], [28668, 1117, 1003, 63]);
   assert.deepEqual([t.lpv, t.viewContent, t.leads, t.contacts], [54, 5, 3, 0]); // lead types overlap: max, not sum
   assert.deepEqual([t.linkCtr, t.outboundClicks, t.costPerAction.landing_page_view], [5.64, 60, 530.89]);
 });
 
 await test('report: creative with placement images resolved to permalinks', async () => {
-  const ad = (await call({ c: 'traffic-test' })).body.ads[0];
+  const ad = (await call(REPORT)).body.ads[0];
   const c = ad.creative;
   assert.equal(c.format, 'asset_feed');
   assert.equal(c.body, 'Dear MY & SG companies, please hire me.');
@@ -173,7 +175,7 @@ await test('report: creative with placement images resolved to permalinks', asyn
 });
 
 await test('report: breakdowns, paging and daily rows', async () => {
-  const b = (await call({ c: 'traffic-test' })).body;
+  const b = (await call(REPORT)).body;
   assert.deepEqual(b.breakdowns.country.map(r => [r.dims.country, r.lpv]), [['MY', 54], ['SG', 0]]);
   assert.deepEqual(b.breakdowns.placement.map(r => r.dims.platform_position), ['instagram_reels', 'facebook_reels']);
   assert.equal(b.breakdowns.hourOfDay[0].linkClicks, 9);
@@ -181,17 +183,31 @@ await test('report: breakdowns, paging and daily rows', async () => {
   assert.deepEqual(b.warnings, []);
 });
 
+await test('report: currency comes from the account only when nothing was delivered', async () => {
+  await call(REPORT);
+  assert.ok(!calls.some(c => new URL(c.url).pathname.endsWith('/act_987654321')), 'no account call when insights have the currency');
+  const { body } = await call(REPORT, { totals: () => json(page([])) });
+  assert.deepEqual([body.totals, body.currency, body.adsets[0].budget.amount], [null, 'IDR', 25000]);
+});
+
 await test('security: token and ad account ID never leave the server', async () => {
-  const text = JSON.stringify((await call({ c: 'traffic-test' })).body);
+  const text = JSON.stringify((await call(REPORT)).body);
   assert.ok(!text.includes('987654321'), 'ad account ID in the response');
   assert.ok(!text.includes('SECRET_TOKEN'), 'token in the response');
-  assert.ok(calls.length > 10);
+  assert.ok(calls.length >= 10);
   assert.ok(calls.every(c => c.auth === 'Bearer SECRET_TOKEN' && !c.url.includes('SECRET_TOKEN')), 'token must go in the header only');
   assert.ok(calls.every(c => c.url.startsWith('https://graph.facebook.com/v27.0/')));
 });
 
+await test('security: only the exact URLs are accepted, so the cache can\'t be skipped', async () => {
+  for (const search of ['c=traffic-test&t=1', 'list=1', 'list&x', 'c=traffic%2Dtest', 'C=traffic-test', 'c=traffic-test&list', 'c=a&c=b', '']) {
+    const r = await call(search);
+    assert.deepEqual([search, r.status, calls.length], [search, 400, 0]);
+  }
+});
+
 await test('security: paging links to other hosts are not followed', async () => {
-  const { body } = await call({ c: 'traffic-test' }, {
+  const { body } = await call(REPORT, {
     placement: () => json({ data: [{ publisher_platform: 'instagram', platform_position: 'feed' }], paging: { next: 'https://evil.example/steal' } }),
   });
   assert.equal(body.breakdowns.placement.length, 1);
@@ -199,48 +215,60 @@ await test('security: paging links to other hosts are not followed', async () =>
 });
 
 await test('running campaign: status active, cached 1 hour', async () => {
-  const { body, cache } = await call({ c: 'traffic-test' }, {}, { now: RUNNING });
+  const { body, cache } = await call(REPORT, {}, { now: RUNNING });
   assert.equal(body.status, 'active');
   assert.match(cache, /^s-maxage=3600/);
 });
 
-await test('optional calls fail softly into warnings', async () => {
-  const { status, body } = await call({ c: 'traffic-test' }, { ageGender: metaError(100), creatives: metaError(100), sentences: metaError(100) });
+await test('optional calls fail softly into warnings, cached only 5 minutes', async () => {
+  const { status, body, cache } = await call(REPORT, { ageGender: metaError(100), creatives: metaError(100), sentences: metaError(100) });
   assert.equal(status, 200);
   assert.deepEqual(body.warnings.sort(), ['ageGender', 'creatives', 'targetingSummary']);
   assert.equal(body.breakdowns.ageGender, null);
   assert.equal(body.ads[0].creative, null);
   assert.equal(body.adsets[0].summary, null);
+  assert.match(cache, /^s-maxage=300/);
 });
 
 // ---------- errors ----------
 await test('expired token → 503 token_expired, not cached', async () => {
-  const r = await call({ c: 'traffic-test' }, { campaign: metaError(190) });
+  const r = await call(REPORT, { campaign: metaError(190) });
   assert.deepEqual([r.status, r.body, r.cache], [503, { error: 'token_expired' }, 'no-store']);
 });
 
-await test('rate limit, network failure and timeout map to generic errors', async () => {
-  assert.deepEqual((await call({ c: 'traffic-test' }, { totals: metaError(17) })).body, { error: 'rate_limited' });
-  const net = await call({ c: 'traffic-test' }, {}, { fetchImpl: async () => { throw new TypeError('fetch failed'); } });
+await test('rate limit → 503, then 5 minutes without calling Meta', async () => {
+  const state = { coolUntil: 0 };
+  const first = await call(REPORT, { totals: metaError(17) }, { state });
+  assert.deepEqual([first.status, first.body], [503, { error: 'rate_limited' }]);
+  const second = await call(REPORT, {}, { state, now: ENDED + 60e3 });
+  assert.deepEqual([second.status, calls.length], [503, 0]);
+  const later = await call(REPORT, {}, { state, now: ENDED + 6 * 60e3 });
+  assert.equal(later.status, 200);
+  // A rate limit on an optional call also starts the cooldown.
+  const soft = { coolUntil: 0 };
+  assert.equal((await call(REPORT, { daily: metaError(80004) }, { state: soft })).status, 200);
+  assert.ok(soft.coolUntil > ENDED);
+});
+
+await test('network failure and timeout map to generic errors', async () => {
+  const net = await call(REPORT, {}, { fetchImpl: async () => { throw new TypeError('fetch failed'); } });
   assert.deepEqual([net.status, net.body], [502, { error: 'upstream_failed' }]);
-  const slow = await call({ c: 'traffic-test' }, {}, { fetchImpl: async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); } });
+  const slow = await call(REPORT, {}, { fetchImpl: async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); } });
   assert.deepEqual([slow.status, slow.body], [504, { error: 'upstream_timeout' }]);
 });
 
 await test('request validation', async () => {
-  assert.equal((await call({ c: 'traffic-test' }, {}, { method: 'POST' })).status, 405);
-  assert.equal((await call({})).status, 400);
-  assert.equal((await call({ c: ['a', 'b'] })).status, 400);
-  assert.equal((await call({ c: 'nope' })).status, 404);
-  assert.equal((await call({ c: 'manual-test' })).status, 404);
+  assert.equal((await call(REPORT, {}, { method: 'POST' })).status, 405);
+  assert.equal((await call('c=nope')).status, 404);
+  assert.equal((await call('c=manual-test')).status, 404);
   assert.equal(calls.length, 0, 'unknown campaigns must not reach Meta');
-  assert.deepEqual((await call({ c: 'broken-test' })).body, { error: 'config_error' });
-  assert.deepEqual((await call({ c: 'traffic-test' }, {}, { env: {} })).body, { error: 'not_configured' });
+  assert.deepEqual((await call('c=broken-test')).body, { error: 'config_error' });
+  assert.deepEqual((await call(REPORT, {}, { env: {} })).body, { error: 'not_configured' });
 });
 
 // ---------- list ----------
 await test('list: only valid allowlisted Meta campaigns', async () => {
-  const { status, body } = await call({ list: '' });
+  const { status, body } = await call('list');
   assert.equal(status, 200);
   assert.deepEqual(body.campaigns.map(c => c.key), ['traffic-test']);
   const c = body.campaigns[0];
@@ -248,8 +276,8 @@ await test('list: only valid allowlisted Meta campaigns', async () => {
 });
 
 await test('list: one broken campaign does not break the list; expired token does', async () => {
-  assert.deepEqual((await call({ list: '' }, { campaignList: metaError(100) })).body.campaigns, [{ key: 'traffic-test', error: 'upstream_failed' }]);
-  assert.equal((await call({ list: '' }, { campaignList: metaError(190) })).status, 503);
+  assert.deepEqual((await call('list', { campaignList: metaError(100) })).body.campaigns, [{ key: 'traffic-test', error: 'upstream_failed' }]);
+  assert.equal((await call('list', { campaignList: metaError(190) })).status, 503);
 });
 
 // ---------- the real data files ----------
