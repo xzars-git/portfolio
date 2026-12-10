@@ -46,7 +46,7 @@ Then open http://localhost:8000.
 
 ## Ads report (`/ads/`)
 
-- `ads/index.html` + `assets/js/report/`: the report page. `/ads/` lists the campaigns, and `/ads/?c=<key>` shows one campaign in tabs (Setup, Results, Evaluation and Raw data so far). It loads `/api/meta` and falls back to `data/snapshots/<key>.json` when the API is unavailable. **To refresh a snapshot,** download the JSON from the Raw data tab on the live page and save it there. Check the page code with `node scripts/report.test.mjs`.
+- `ads/index.html` + `assets/js/report/`: the report page. `/ads/` lists the campaigns, and `/ads/?c=<key>` shows one campaign in tabs (Setup, Results, Evaluation and Raw data so far). It loads `/api/meta` and falls back to `data/snapshots/<key>.json` when the API is unavailable. **To refresh a snapshot,** download the JSON from the Raw data tab on the live page and save it there. Check the page code with `node scripts/report.test.mjs`. `glossary.js` marks technical terms in every section and `popover.js` shows their plain-English definitions. A link to `#<any id>` opens the tab that holds that element and scrolls to it.
 - `assets/js/report/rules.js`: the rule engine behind Results and Evaluation. It turns a report into funnel rates with a 95% likely range (Wilson interval), insights that each name their benchmark source, and the next test with its sample size (Evan Miller's formula). The rule tests use a frozen copy of the first snapshot in `scripts/fixtures/`, so refreshing a snapshot doesn't change them.
 - `api/meta.mjs`: the reusable report API. `?list` returns a summary of every allowlisted campaign, and `?c=<key>` returns one campaign's setup, results, breakdowns and daily rows. It needs `META_ACCESS_TOKEN` (`ads_read`) and `META_AD_ACCOUNT_ID` in the Vercel env vars. `META_APP_SECRET` is optional: when set, every Meta call is signed with `appsecret_proof`. The token stays on the server. Transient Meta errors are retried once; rate limits are not, and high usage in Meta's headers starts a 5-minute cooldown. Check it with `node scripts/meta-api.test.mjs`.
 - `data/campaigns.json`: the allowlist. **To add a campaign,** copy an entry, give it a new `key`, and paste the campaign ID from Ads Manager. Everything else in the entry is optional context (goal, decisions, notes).
@@ -57,7 +57,7 @@ Then open http://localhost:8000.
 
 ## Deployment
 
-Every push to `main` is deployed by Vercel as a static site. `scripts/` and `promo/` are excluded by `.vercelignore`.
+Every push to `main` is deployed by Vercel as a static site. `scripts/`, `promo/`, `docs/` and `.github/` are excluded by `.vercelignore`. GitHub Actions (`.github/workflows/test.yml`) runs the three test scripts on Node 22 for every push and pull request.
 
 ## Note
 

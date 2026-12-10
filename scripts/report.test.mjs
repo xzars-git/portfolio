@@ -1,6 +1,6 @@
 // node scripts/report.test.mjs — the report page's helpers and sections, rendered from the saved snapshot.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { html, esc, when, dateRange, duration, money, pct, placementName, imageSources } from '../assets/js/report/format.js';
 import { renderSetup } from '../assets/js/report/setup.js';
 import { renderRaw, rawTables, toCsv } from '../assets/js/report/raw.js';
@@ -254,6 +254,14 @@ test('glossary: every technical term is marked, and every mark has a definition'
 test('rules: no results yet', () => {
   const a = analyse({ report: { ...base, totals: null }, entry, benchmarks });
   assert.deepEqual([a.kpis, a.insights, a.plan], [[], [], null]);
+});
+
+test('page shell: every report module is preloaded, so the imports don\'t load one after another', () => {
+  const page = readFileSync(new URL('../ads/index.html', import.meta.url), 'utf8');
+  const preloaded = [...page.matchAll(/<link rel="modulepreload" href="\/assets\/js\/report\/([\w-]+\.js)">/g)].map(m => m[1]).sort();
+  const modules = readdirSync(new URL('../assets/js/report/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'app.js').sort();
+  assert.deepEqual(preloaded, modules);
+  assert.match(page, /<noscript>/);
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
