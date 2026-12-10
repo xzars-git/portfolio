@@ -122,7 +122,16 @@ The API is currently v27.0 (seen in Graph API Explorer). Everything works with t
 | A6 Daily series | insights + `time_increment=1` | For the fatigue rule and the daily chart |
 | A7 Ad review status | `effective_status`, `ad_review_feedback` on ads | Optional |
 
-**Verified live (2026-12-10):** account insights, country and placement breakdowns, and action types `landing_page_view`, `offsite_conversion.fb_pixel_lead`, `offsite_conversion.fb_pixel_view_content`.
+**Verified live (2026-12-10, v27.0, campaign "Meme – Why hire me – v1"):** A1–A6 all work with `ads_read`, including `attribution_setting`, `outbound_clicks`, the `age,gender` and hourly breakdowns, ad-level rankings, `adimages` → `permalink_url`, and `/{adset}/targetingsentencelines`.
+- **Action types:** `landing_page_view`, `offsite_conversion.fb_pixel_lead` (= `lead`), `offsite_conversion.fb_pixel_view_content`. No Contact event has fired yet, so its action type name is still unconfirmed.
+- **`learning_stage_info`** is a valid field, but it returned nothing for this Traffic / landing-page-view ad set.
+- **Attribution differs:** the ad set setting is **1-day click**, while the insights numbers use **7-day click + 1-day view** (`1d_view_7d_click`). Show both.
+- **Advantage+ audience was ON:**
+  - Age 25 is a hard minimum, the maximum is 65, and 25–55 is only a suggestion (`age_range`).
+  - The 12 recruiter and HR job titles were suggestions too, and the age breakdown shows delivery to people aged 55+.
+- **The placement image rule** without `publisher_platforms` is the default image (1:1). 9:16 → Stories, Reels and WhatsApp Status; 1.91:1 → the right column.
+- **Breakdown rows can show more LPV than link clicks** (25–34 female: 10 clicks, 11 LPV), probably because of attribution. Rates per row need a cap.
+- **Rate limit:** development-tier apps hit the limit after about 15–20 uncached reports in a few minutes (`rate_limited`). It cleared within about 10 minutes.
 
 ---
 

@@ -131,7 +131,10 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
   - Requests can only use IDs from the allowlist, never raw user input.
   - Errors return generic codes.
   - The ad account ID is not returned in the response.
-- **Cache:** `s-maxage=3600, stale-while-revalidate=86400`. Ended campaigns use `s-maxage=86400`.
+  - Only the exact URLs `?list` and `?c=<key>` are accepted. Anything else returns 400, so extra parameters can't skip the CDN cache and use up Meta's rate limit. (Learned on 2026-12-10: cache-busted test requests hit the development-tier limit within minutes.)
+- **Cache:** `s-maxage=3600, stale-while-revalidate=86400`. Ended campaigns use `s-maxage=86400`. Partial responses (any `warnings`) use `s-maxage=300`.
+- **Rate limits:** after a rate-limit error, the function makes no Meta calls for 5 minutes (per warm instance) and returns `503 rate_limited`.
+- **Targeting in plain language:** `/{adset}/targetingsentencelines` gives Meta's own summary (languages, Advantage+ audience, placements), shown as `adsets[].summary`.
 - **Fallback:** if the API fails, the page uses `data/snapshots/<key>.json`. A small script (`scripts/snapshot.mjs`) writes this file from the live API so the page has a backup.
 - **Token health:** if Meta returns error code 190 (expired token), the API returns `{error:"token_expired"}`, and the page shows "SNAPSHOT · token expired".
 
@@ -155,6 +158,8 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 | Fatigue | frequency rising **and** CTR falling across days | T5 |
 | Attribution caveat | always shown next to conversion numbers | T6 |
 | Budget cap | spend vs cap | — |
+| Advantage+ audience | `advantageAudience` on → job titles and the age range were only suggestions; compare them with the age breakdown | — |
+| Impossible rates | LPV or leads above link clicks in a breakdown row (attribution) → cap at 100% and explain | T6 |
 | Market mismatch (manual) | delivered countries ∉ targets | — |
 | Next test | the weakest lever → one A/B suggestion + sample size | T8 |
 
