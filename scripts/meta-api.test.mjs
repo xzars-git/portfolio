@@ -373,8 +373,9 @@ await test('security: headers in vercel.json; the CSP allows exactly the page\'s
   assert.equal(get('/(.*)', 'X-Content-Type-Options'), 'nosniff');
   assert.equal(get('/(.*)', 'X-Frame-Options'), 'DENY');
   assert.ok(get('/(.*)', 'Referrer-Policy') && get('/(.*)', 'Permissions-Policy'));
-  const [csp, csp2] = ['/ads', '/ads/(.*)'].map(s => get(s, 'Content-Security-Policy') ?? get(s, 'Content-Security-Policy-Report-Only'));
-  assert.ok(csp && csp === csp2, 'the same CSP on /ads and /ads/…');
+  const [csp, csp2] = ['/ads', '/ads/(.*)'].map(s => get(s, 'Content-Security-Policy'));
+  assert.ok(csp && csp === csp2, 'the same enforced CSP on /ads and /ads/…');
+  assert.ok(!JSON.stringify(vc).includes('Report-Only'), 'the CSP is enforced, not report-only');
   assert.match(csp, /object-src 'none'.*base-uri 'none'.*frame-ancestors 'none'/);
   assert.doesNotMatch(csp.match(/script-src[^;]*/)[0], /unsafe/, 'scripts stay strict');
   const page = readFileSync(new URL('../ads/index.html', import.meta.url), 'utf8');
