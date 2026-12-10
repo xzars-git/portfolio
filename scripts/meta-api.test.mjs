@@ -1,0 +1,276 @@
+// node scripts/meta-api.test.mjs — api/meta.mjs against a fake Graph API, plus checks on the real data files.
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { run, configErrors } from '../api/meta.mjs';
+
+let failed = 0;
+async function test(name, fn) {
+  try { await fn(); console.log('ok  ', name); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e.message); }
+}
+
+// ---------- fake Graph API ----------
+const CID = '120000000000001';
+const config = { campaigns: [
+  { key: 'traffic-test', platform: 'meta', metaCampaignId: CID },
+  { key: 'manual-test', platform: 'tiktok' },
+  { key: 'broken-test', platform: 'meta', metaCampaignId: '' },
+] };
+const env = { META_ACCESS_TOKEN: 'SECRET_TOKEN', META_AD_ACCOUNT_ID: 'act_987654321', META_API_VERSION: 'v27.0' };
+const ENDED = Date.parse('2026-12-11T12:00:00+07:00');
+const RUNNING = Date.parse('2026-12-10T12:00:00+07:00');
+
+const A = (type, value) => ({ action_type: type, value: String(value) });
+const actions = [A('link_click', 63), A('landing_page_view', 54), A('offsite_conversion.fb_pixel_view_content', 5),
+  A('offsite_conversion.fb_pixel_lead', 3), A('lead', 3)];
+const page = rows => ({ data: rows });
+const campaign = { id: CID, name: 'Meme – Why hire me – v1', objective: 'OUTCOME_TRAFFIC', status: 'ACTIVE', effective_status: 'ACTIVE',
+  buying_type: 'AUCTION', start_time: '2026-12-09T13:00:00+0700', special_ad_categories: [] };
+const DATA = {
+  campaign: () => campaign,
+  campaignList: () => ({ ...campaign, adsets: { data: [{ id: '222', end_time: '2026-12-10T23:59:00+0700' }] } }),
+  adsets: () => page([{
+    id: '222', name: 'MY+SG – HR interests – 25-50', status: 'ACTIVE', effective_status: 'ACTIVE',
+    optimization_goal: 'LANDING_PAGE_VIEWS', billing_event: 'IMPRESSIONS', bid_strategy: 'LOWEST_COST_WITHOUT_CAP',
+    daily_budget: '25000', start_time: '2026-12-09T13:00:00+0700', end_time: '2026-12-10T23:59:00+0700', destination_type: 'WEBSITE',
+    attribution_spec: [{ event_type: 'CLICK_THROUGH', window_days: 7 }, { event_type: 'VIEW_THROUGH', window_days: 1 }],
+    targeting: {
+      age_min: 25, age_max: 50, geo_locations: { countries: ['MY', 'SG'], location_types: ['home', 'recent'] },
+      flexible_spec: [{ interests: [{ id: '1', name: 'Recruitment' }, { id: '2', name: 'Human resources' }] }, { work_positions: [{ id: '3', name: 'Recruiter' }] }],
+      publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'],
+      instagram_positions: ['stream', 'story', 'reels'], device_platforms: ['mobile', 'desktop'], targeting_automation: { advantage_audience: 0 },
+    },
+  }]),
+  learning: () => page([{ id: '222', learning_stage_info: { status: 'SUCCESS', conversions: 54 } }]),
+  ads: () => page([{ id: '333', name: 'Meme – Why hire me – v1', status: 'ACTIVE', effective_status: 'ACTIVE', adset_id: '222' }]),
+  creatives: () => page([{ id: '333', creative: {
+    id: '444', call_to_action_type: 'LEARN_MORE', url_tags: 'utm_source=meta&utm_medium=paid', thumbnail_url: 'https://scontent.example/t.jpg',
+    object_story_spec: { page_id: '555', instagram_user_id: '666' },
+    asset_feed_spec: {
+      images: [{ hash: 'hsq', adlabels: [{ name: 'sq' }] }, { hash: 'htall', adlabels: [{ name: 'tall' }] }],
+      bodies: [{ text: 'Dear MY & SG companies, please hire me.' }], titles: [{ text: 'Flutter dev, open to MY / SG' }],
+      link_urls: [{ website_url: 'https://arsenius-portfolio.vercel.app/' }], call_to_action_types: ['LEARN_MORE'],
+      asset_customization_rules: [
+        { customization_spec: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'] }, image_label: { name: 'sq' } },
+        { customization_spec: { publisher_platforms: ['instagram'], instagram_positions: ['story', 'reels'] }, image_label: { name: 'tall' } },
+      ],
+    },
+  } }]),
+  totals: () => page([{
+    account_id: '987654321', spend: '28668', impressions: '1117', reach: '1003', frequency: '1.113659', cpm: '25665.17', clicks: '80',
+    ctr: '7.16', cpc: '358.35', inline_link_clicks: '63', inline_link_click_ctr: '5.64', cost_per_inline_link_click: '455.05',
+    outbound_clicks: [A('outbound_click', 60)], actions, cost_per_action_type: [A('landing_page_view', 530.89)],
+    objective: 'OUTCOME_TRAFFIC', optimization_goal: 'LANDING_PAGE_VIEWS', account_currency: 'IDR', attribution_setting: '7d_click_1d_view',
+    date_start: '2026-12-09', date_stop: '2026-12-10',
+  }]),
+  listInsights: () => page([{ spend: '28668', impressions: '1117', reach: '1003', clicks: '80', inline_link_clicks: '63', actions, account_currency: 'IDR' }]),
+  adResults: () => page([{ ad_id: '333', quality_ranking: 'AVERAGE', engagement_rate_ranking: 'ABOVE_AVERAGE_35', conversion_rate_ranking: 'UNKNOWN',
+    spend: '28668', impressions: '1117', inline_link_clicks: '63', actions }]),
+  daily: () => page([
+    { date_start: '2026-12-09', spend: '9000', impressions: '400', reach: '390', frequency: '1.02', inline_link_clicks: '20', actions: [A('landing_page_view', 17)] },
+    { date_start: '2026-12-10', spend: '19668', impressions: '717', reach: '650', frequency: '1.1', inline_link_clicks: '43', actions: [A('landing_page_view', 37)] },
+  ]),
+  country: () => page([{ country: 'MY', spend: '28387', impressions: '1113', inline_link_clicks: '63', actions }, { country: 'SG', spend: '281', impressions: '4' }]),
+  placement: () => ({ data: [{ publisher_platform: 'instagram', platform_position: 'instagram_reels', spend: '25708', impressions: '1014', inline_link_clicks: '55' }],
+    paging: { next: 'https://graph.facebook.com/v27.0/next-page' } }),
+  nextPage: () => page([{ publisher_platform: 'facebook', platform_position: 'facebook_reels', spend: '1997', impressions: '78', inline_link_clicks: '7' }]),
+  ageGender: () => page([{ age: '25-34', gender: 'male', spend: '10000', impressions: '400', inline_link_clicks: '20' }]),
+  hourOfDay: () => page([{ hourly_stats_aggregated_by_advertiser_time_zone: '20:00:00 - 20:59:59', spend: '3000', impressions: '120', inline_link_clicks: '9' }]),
+  adimages: () => page([
+    { hash: 'hsq', url: 'https://scontent.example/sq.jpg', permalink_url: 'https://www.facebook.com/ads/image/?d=sq', width: 1080, height: 1080 },
+    { hash: 'htall', url: 'https://scontent.example/tall.jpg', permalink_url: 'https://www.facebook.com/ads/image/?d=tall', width: 1080, height: 1920 },
+  ]),
+  account: () => ({ id: 'act_987654321', currency: 'IDR' }),
+};
+const BREAKDOWN_ROUTES = { country: 'country', 'publisher_platform,platform_position': 'placement', 'age,gender': 'ageGender',
+  hourly_stats_aggregated_by_advertiser_time_zone: 'hourOfDay' };
+
+function route(path, p) {
+  const fields = p.fields || '';
+  if (path === CID) return fields.includes('adsets{') ? 'campaignList' : 'campaign';
+  if (path === `${CID}/adsets`) return fields === 'id,learning_stage_info' ? 'learning' : 'adsets';
+  if (path === `${CID}/ads`) return fields.startsWith('id,creative{') ? 'creatives' : 'ads';
+  if (path === `${CID}/insights`) {
+    if (p.level === 'ad') return 'adResults';
+    if (p.time_increment) return 'daily';
+    if (p.breakdowns) return BREAKDOWN_ROUTES[p.breakdowns];
+    return fields.includes('attribution_setting') ? 'totals' : 'listInsights';
+  }
+  if (path === 'act_987654321/adimages') return 'adimages';
+  if (path === 'act_987654321') return 'account';
+  if (path === 'next-page') return 'nextPage';
+  throw new Error(`unexpected Graph call: ${path}`);
+}
+
+const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+const metaError = code => () => json({ error: { message: 'boom', code } }, 400);
+let calls = [];
+const fakeMeta = (overrides = {}) => async (url, opts) => {
+  calls.push({ url, auth: opts.headers.Authorization });
+  const u = new URL(url);
+  const name = route(u.pathname.replace('/v27.0/', ''), Object.fromEntries(u.searchParams));
+  return (overrides[name] || (() => json(DATA[name]())))();
+};
+const call = (query, overrides, extra = {}) => {
+  calls = [];
+  return run(extra.method || 'GET', query, { config, env: extra.env || env, fetchImpl: extra.fetchImpl || fakeMeta(overrides), now: extra.now || ENDED });
+};
+
+// ---------- campaign report ----------
+await test('report: campaign, ad set, budget and attribution', async () => {
+  const { status, body: b, cache } = await call({ c: 'traffic-test' });
+  assert.equal(status, 200);
+  assert.equal(b.source, 'live');
+  assert.equal(b.currency, 'IDR');
+  assert.equal(b.status, 'ended');
+  assert.match(cache, /^s-maxage=86400/);
+  assert.deepEqual(b.period, { start: '2026-12-09', end: '2026-12-10' });
+  assert.deepEqual(b.attribution, { setting: '7d_click_1d_view', label: '7-day click, 1-day view' });
+  assert.equal(b.campaign.objective, 'OUTCOME_TRAFFIC');
+  assert.equal(b.campaign.end, '2026-12-10T23:59:00+07:00');
+  const s = b.adsets[0];
+  assert.deepEqual(s.budget, { type: 'daily', amount: 25000 }); // IDR has no x100 offset
+  assert.deepEqual(s.schedule, { start: '2026-12-09T13:00:00+07:00', end: '2026-12-10T23:59:00+07:00' });
+  assert.deepEqual(s.learningStage, { status: 'SUCCESS', conversions: 54 });
+});
+
+await test('report: targeting and placements', async () => {
+  const t = (await call({ c: 'traffic-test' })).body.adsets[0].targeting;
+  assert.deepEqual(t.countries, ['MY', 'SG']);
+  assert.deepEqual([t.ageMin, t.ageMax], [25, 50]);
+  assert.deepEqual(t.genders, []);
+  assert.deepEqual(t.detailed.map(g => g.map(i => i.name)), [['Recruitment', 'Human resources'], ['Recruiter']]);
+  assert.equal(t.advantageAudience, false);
+  assert.equal(t.placements.automatic, false);
+  assert.deepEqual(t.placements.positions.instagram, ['stream', 'story', 'reels']);
+});
+
+await test('report: totals and action groups', async () => {
+  const t = (await call({ c: 'traffic-test' })).body.totals;
+  assert.deepEqual([t.spend, t.impressions, t.reach, t.linkClicks], [28668, 1117, 1003, 63]);
+  assert.deepEqual([t.lpv, t.viewContent, t.leads, t.contacts], [54, 5, 3, 0]); // lead types overlap: max, not sum
+  assert.deepEqual([t.linkCtr, t.outboundClicks, t.costPerAction.landing_page_view], [5.64, 60, 530.89]);
+});
+
+await test('report: creative with placement images resolved to permalinks', async () => {
+  const ad = (await call({ c: 'traffic-test' })).body.ads[0];
+  const c = ad.creative;
+  assert.equal(c.format, 'asset_feed');
+  assert.equal(c.body, 'Dear MY & SG companies, please hire me.');
+  assert.deepEqual([c.cta, c.link, c.urlTags], ['LEARN_MORE', 'https://arsenius-portfolio.vercel.app/', 'utm_source=meta&utm_medium=paid']);
+  assert.deepEqual(c.images.map(i => i.placements), [['facebook feed', 'instagram stream'], ['instagram story', 'instagram reels']]);
+  assert.deepEqual([c.images[1].permalink, c.images[1].height], ['https://www.facebook.com/ads/image/?d=tall', 1920]);
+  assert.deepEqual(ad.rankings, { quality: 'AVERAGE', engagement: 'ABOVE_AVERAGE_35', conversion: 'UNKNOWN' });
+});
+
+await test('report: breakdowns, paging and daily rows', async () => {
+  const b = (await call({ c: 'traffic-test' })).body;
+  assert.deepEqual(b.breakdowns.country.map(r => [r.dims.country, r.lpv]), [['MY', 54], ['SG', 0]]);
+  assert.deepEqual(b.breakdowns.placement.map(r => r.dims.platform_position), ['instagram_reels', 'facebook_reels']);
+  assert.equal(b.breakdowns.hourOfDay[0].linkClicks, 9);
+  assert.deepEqual(b.daily.map(d => [d.date, d.lpv]), [['2026-12-09', 17], ['2026-12-10', 37]]);
+  assert.deepEqual(b.warnings, []);
+});
+
+await test('security: token and ad account ID never leave the server', async () => {
+  const text = JSON.stringify((await call({ c: 'traffic-test' })).body);
+  assert.ok(!text.includes('987654321'), 'ad account ID in the response');
+  assert.ok(!text.includes('SECRET_TOKEN'), 'token in the response');
+  assert.ok(calls.length > 10);
+  assert.ok(calls.every(c => c.auth === 'Bearer SECRET_TOKEN' && !c.url.includes('SECRET_TOKEN')), 'token must go in the header only');
+  assert.ok(calls.every(c => c.url.startsWith('https://graph.facebook.com/v27.0/')));
+});
+
+await test('security: paging links to other hosts are not followed', async () => {
+  const { body } = await call({ c: 'traffic-test' }, {
+    placement: () => json({ data: [{ publisher_platform: 'instagram', platform_position: 'feed' }], paging: { next: 'https://evil.example/steal' } }),
+  });
+  assert.equal(body.breakdowns.placement.length, 1);
+  assert.ok(!calls.some(c => c.url.includes('evil.example')));
+});
+
+await test('running campaign: status active, cached 1 hour', async () => {
+  const { body, cache } = await call({ c: 'traffic-test' }, {}, { now: RUNNING });
+  assert.equal(body.status, 'active');
+  assert.match(cache, /^s-maxage=3600/);
+});
+
+await test('optional calls fail softly into warnings', async () => {
+  const { status, body } = await call({ c: 'traffic-test' }, { ageGender: metaError(100), creatives: metaError(100) });
+  assert.equal(status, 200);
+  assert.deepEqual(body.warnings.sort(), ['ageGender', 'creatives']);
+  assert.equal(body.breakdowns.ageGender, null);
+  assert.equal(body.ads[0].creative, null);
+});
+
+// ---------- errors ----------
+await test('expired token → 503 token_expired, not cached', async () => {
+  const r = await call({ c: 'traffic-test' }, { campaign: metaError(190) });
+  assert.deepEqual([r.status, r.body, r.cache], [503, { error: 'token_expired' }, 'no-store']);
+});
+
+await test('rate limit, network failure and timeout map to generic errors', async () => {
+  assert.deepEqual((await call({ c: 'traffic-test' }, { totals: metaError(17) })).body, { error: 'rate_limited' });
+  const net = await call({ c: 'traffic-test' }, {}, { fetchImpl: async () => { throw new TypeError('fetch failed'); } });
+  assert.deepEqual([net.status, net.body], [502, { error: 'upstream_failed' }]);
+  const slow = await call({ c: 'traffic-test' }, {}, { fetchImpl: async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); } });
+  assert.deepEqual([slow.status, slow.body], [504, { error: 'upstream_timeout' }]);
+});
+
+await test('request validation', async () => {
+  assert.equal((await call({ c: 'traffic-test' }, {}, { method: 'POST' })).status, 405);
+  assert.equal((await call({})).status, 400);
+  assert.equal((await call({ c: ['a', 'b'] })).status, 400);
+  assert.equal((await call({ c: 'nope' })).status, 404);
+  assert.equal((await call({ c: 'manual-test' })).status, 404);
+  assert.equal(calls.length, 0, 'unknown campaigns must not reach Meta');
+  assert.deepEqual((await call({ c: 'broken-test' })).body, { error: 'config_error' });
+  assert.deepEqual((await call({ c: 'traffic-test' }, {}, { env: {} })).body, { error: 'not_configured' });
+});
+
+// ---------- list ----------
+await test('list: only valid allowlisted Meta campaigns', async () => {
+  const { status, body } = await call({ list: '' });
+  assert.equal(status, 200);
+  assert.deepEqual(body.campaigns.map(c => c.key), ['traffic-test']);
+  const c = body.campaigns[0];
+  assert.deepEqual([c.status, c.end, c.currency, c.totals.lpv, c.totals.spend], ['ended', '2026-12-10T23:59:00+07:00', 'IDR', 54, 28668]);
+});
+
+await test('list: one broken campaign does not break the list; expired token does', async () => {
+  assert.deepEqual((await call({ list: '' }, { campaignList: metaError(100) })).body.campaigns, [{ key: 'traffic-test', error: 'upstream_failed' }]);
+  assert.equal((await call({ list: '' }, { campaignList: metaError(190) })).status, 503);
+});
+
+// ---------- the real data files ----------
+await test('configErrors catches bad keys, duplicates and missing IDs', () => {
+  const errors = configErrors({ campaigns: [{ key: 'Bad Key', platform: 'tiktok' }, { key: 'a', platform: 'meta', metaCampaignId: '1234567' }, { key: 'a', platform: 'meta' }] });
+  assert.equal(errors.length, 3);
+});
+
+const real = JSON.parse(readFileSync(new URL('../data/campaigns.json', import.meta.url), 'utf8'));
+const bench = JSON.parse(readFileSync(new URL('../data/benchmarks.json', import.meta.url), 'utf8'));
+
+await test('data/benchmarks.json: every benchmark has a value and a source', () => {
+  for (const [objective, group] of Object.entries(bench)) {
+    if (objective.startsWith('$')) continue;
+    for (const [name, b] of Object.entries(group)) {
+      assert.ok('value' in b && b.source && /^https:\/\//.test(b.url) && typeof b.verified === 'boolean', `${objective}.${name}`);
+    }
+  }
+});
+
+await test('data/campaigns.json: creatives exist and benchmarks resolve', () => {
+  for (const c of real.campaigns) {
+    for (const f of c.creativeFallback || []) assert.ok(existsSync(new URL(`../${f.src}`, import.meta.url)), `missing ${f.src}`);
+    for (const s of c.successCriteria || []) {
+      if (s.benchmark) assert.ok(bench[s.benchmark.split('.')[0]]?.[s.benchmark.split('.')[1]], `unknown benchmark ${s.benchmark}`);
+    }
+  }
+});
+
+await test('data/campaigns.json: no config errors', () => {
+  assert.deepEqual(configErrors(real), []);
+});
+
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exitCode = failed ? 1 : 0;

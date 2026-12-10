@@ -1,0 +1,51 @@
+{
+  "$comment": "Benchmarks for the ads report rules, grouped by Meta campaign objective. Every value names its source. verified=false means it still needs a check against the primary source (docs/ads-report/RESEARCH.md).",
+  "OUTCOME_TRAFFIC": {
+    "ctr": {
+      "value": 1.93,
+      "unit": "%",
+      "label": "CTR of Facebook traffic campaigns, all industries",
+      "source": "WordStream by LocaliQ, Facebook Ads Benchmarks 2026",
+      "url": "https://www.wordstream.com/blog/facebook-ads-benchmarks-2026",
+      "year": 2026,
+      "region": "US",
+      "note": "About 1,800 campaigns. Some summaries call it a median, and the report doesn't say whether it is link CTR or CTR (all).",
+      "verified": false
+    },
+    "cpc": {
+      "value": 0.6,
+      "unit": "USD",
+      "label": "CPC of Facebook traffic campaigns, all industries",
+      "source": "WordStream by LocaliQ, Facebook Ads Benchmarks 2026",
+      "url": "https://www.wordstream.com/blog/facebook-ads-benchmarks-2026",
+      "year": 2026,
+      "region": "US",
+      "note": "US prices. Context only: not comparable with Malaysia or Singapore prices in IDR.",
+      "verified": false
+    }
+  },
+  "ALL": {
+    "learningPhase": {
+      "value": 50,
+      "unit": "optimisation events in 7 days",
+      "label": "Events an ad set needs to leave the learning phase",
+      "source": "Meta Business Help Center, About the learning phase (summarised by Jon Loomer)",
+      "url": "https://www.jonloomer.com/learning-phase/",
+      "year": null,
+      "region": "global",
+      "note": "Jon Loomer saw a short test of 10 events in 3 days, then it went back to 50 in 7.",
+      "verified": false
+    },
+    "landingPageConversion": {
+      "value": [3, 6],
+      "unit": "%",
+      "label": "Median landing page conversion rate (range across industries)",
+      "source": "Unbounce Conversion Benchmark Report",
+      "url": "https://unbounce.com/?p=78503",
+      "year": null,
+      "region": "global",
+      "note": "Landing pages in general, not only paid social traffic.",
+      "verified": false
+    }
+  }
+}

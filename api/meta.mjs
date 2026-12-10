@@ -1,0 +1,362 @@
+// Meta Ads report API, read-only. Env: META_ACCESS_TOKEN (ads_read), META_AD_ACCOUNT_ID, optional META_API_VERSION.
+//   GET /api/meta?list     → a summary of every allowlisted Meta campaign
+//   GET /api/meta?c=<key>  → setup + results for one allowlisted campaign
+// Only campaign IDs from data/campaigns.json reach the Graph API, the token never leaves the server,
+// and the ad account ID is never returned.
+import { readFileSync } from 'node:fs';
+
+const CONFIG = JSON.parse(readFileSync(new URL('../data/campaigns.json', import.meta.url), 'utf8'));
+
+// Currencies whose budgets Meta stores without the x100 offset (Marketing API currency docs).
+const NO_OFFSET = new Set(['CLP', 'COP', 'CRC', 'HUF', 'ISK', 'IDR', 'JPY', 'KRW', 'PYG', 'TWD', 'VND']);
+
+// Friendly metrics built from Meta action types. The types overlap (`lead` already includes the Pixel lead),
+// so each metric takes the largest matching value, never the sum.
+const ACTION_GROUPS = {
+  lpv: ['landing_page_view', 'omni_landing_page_view'],
+  viewContent: ['offsite_conversion.fb_pixel_view_content', 'omni_view_content'],
+  leads: ['offsite_conversion.fb_pixel_lead', 'lead', 'onsite_conversion.lead_grouped'],
+  contacts: ['contact_total', 'contact_website', 'offsite_conversion.fb_pixel_contact'],
+};
+
+const TOTAL_FIELDS = 'spend,impressions,reach,frequency,cpm,cpp,clicks,ctr,cpc,unique_clicks,unique_ctr,' +
+  'inline_link_clicks,inline_link_click_ctr,unique_inline_link_clicks,cost_per_inline_link_click,outbound_clicks,' +
+  'actions,cost_per_action_type,objective,optimization_goal,account_currency,attribution_setting,date_start,date_stop';
+const ROW_FIELDS = 'spend,impressions,reach,clicks,inline_link_clicks,actions';
+const CAMPAIGN_FIELDS = 'id,name,objective,status,effective_status,buying_type,start_time,stop_time,daily_budget,lifetime_budget,special_ad_categories';
+const ADSET_FIELDS = 'id,name,status,effective_status,optimization_goal,billing_event,bid_strategy,daily_budget,lifetime_budget,' +
+  'start_time,end_time,destination_type,attribution_spec,targeting';
+const CREATIVE_FIELDS = 'id,name,title,body,call_to_action_type,image_url,image_hash,thumbnail_url,url_tags,object_type,object_story_spec,asset_feed_spec';
+const BREAKDOWNS = {
+  country: 'country',
+  placement: 'publisher_platform,platform_position',
+  ageGender: 'age,gender',
+  hourOfDay: 'hourly_stats_aggregated_by_advertiser_time_zone',
+};
+
+const isMetaId = id => /^\d{5,25}$/.test(id || '');
+
+// Problems in data/campaigns.json. The API skips bad entries; the test suite fails on them.
+export function configErrors(config) {
+  const seen = new Set();
+  return (config.campaigns || []).flatMap(c => {
+    const errors = [];
+    if (!/^[a-z0-9-]{1,64}$/.test(c.key || '')) errors.push(`${c.key}: key must use lowercase letters, digits and dashes`);
+    if (seen.has(c.key)) errors.push(`${c.key}: duplicate key`);
+    seen.add(c.key);
+    if (c.platform === 'meta' && !isMetaId(c.metaCampaignId)) errors.push(`${c.key}: metaCampaignId must be the numeric campaign ID from Ads Manager`);
+    return errors;
+  });
+}
+
+// ---------- Graph API ----------
+class MetaError extends Error {
+  constructor(err = {}, status) {
+    super(err.message || `HTTP ${status}`);
+    this.code = err.code;
+  }
+}
+const ERROR_NAMES = { 190: 'token_expired', 4: 'rate_limited', 17: 'rate_limited', 32: 'rate_limited', 613: 'rate_limited',
+  10: 'permission_denied', timeout: 'upstream_timeout' };
+const errorName = e => ERROR_NAMES[e.code] ||
+  (e.code >= 80000 && e.code < 80100 ? 'rate_limited' : e.code >= 200 && e.code < 300 ? 'permission_denied' : 'upstream_failed');
+
+function graphClient(env, fetchImpl) {
+  const base = `https://graph.facebook.com/${env.META_API_VERSION || 'v27.0'}/`;
+  const call = async url => {
+    let r;
+    try {
+      r = await fetchImpl(url, { headers: { Authorization: `Bearer ${env.META_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(9000) });
+    } catch (e) {
+      throw new MetaError({ message: e.message, code: e.name === 'TimeoutError' ? 'timeout' : 'network' });
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new MetaError(j.error, r.status);
+    return j;
+  };
+  return {
+    one: (path, params) => call(`${base}${path}?${new URLSearchParams(params)}`),
+    // Every row of an edge, following Meta's paging links (only ever to graph.facebook.com).
+    async all(path, params) {
+      const rows = [];
+      let url = `${base}${path}?${new URLSearchParams({ limit: '500', ...params })}`;
+      for (let page = 0; page < 20 && url; page++) {
+        const j = await call(url);
+        rows.push(...(j.data || []));
+        url = j.paging?.next?.startsWith('https://graph.facebook.com/') ? j.paging.next : null;
+      }
+      return rows;
+    },
+  };
+}
+
+// ---------- normalizing ----------
+const num = v => Number(v) || 0;
+const actionMap = list => Object.fromEntries((list || []).map(a => [a.action_type, num(a.value)]));
+// Meta writes "+0700"; ISO 8601 (and Date.parse everywhere) wants "+07:00". Keeps the account's time zone.
+const iso = t => (t ? String(t).replace(/([+-]\d\d)(\d\d)$/, '$1:$2') : null);
+
+function metricsRow(r = {}) {
+  const actions = actionMap(r.actions);
+  const row = { spend: num(r.spend), impressions: num(r.impressions), reach: num(r.reach), clicks: num(r.clicks), linkClicks: num(r.inline_link_clicks) };
+  for (const [name, types] of Object.entries(ACTION_GROUPS)) row[name] = Math.max(0, ...types.map(t => actions[t] || 0));
+  row.actions = actions;
+  return row;
+}
+
+const totals = t => ({
+  ...metricsRow(t),
+  frequency: num(t.frequency), cpm: num(t.cpm), cpp: num(t.cpp), ctr: num(t.ctr), cpc: num(t.cpc),
+  uniqueClicks: num(t.unique_clicks), uniqueCtr: num(t.unique_ctr),
+  linkCtr: num(t.inline_link_click_ctr), uniqueLinkClicks: num(t.unique_inline_link_clicks),
+  costPerLinkClick: num(t.cost_per_inline_link_click),
+  outboundClicks: actionMap(t.outbound_clicks).outbound_click || 0,
+  costPerAction: actionMap(t.cost_per_action_type),
+});
+
+function budget(o, currency) {
+  const div = NO_OFFSET.has(currency) ? 1 : 100;
+  if (num(o.daily_budget)) return { type: 'daily', amount: num(o.daily_budget) / div };
+  if (num(o.lifetime_budget)) return { type: 'lifetime', amount: num(o.lifetime_budget) / div };
+  return null;
+}
+
+const ATTRIBUTION = { CLICK_THROUGH: 'click', VIEW_THROUGH: 'view', ENGAGED_VIDEO_VIEW: 'engaged view' };
+const attributionLabel = spec => (spec?.length
+  ? spec.map(s => `${s.window_days}-day ${ATTRIBUTION[s.event_type] || String(s.event_type).toLowerCase().replace(/_/g, ' ')}`).join(', ')
+  : null);
+
+const GENDERS = { 1: 'male', 2: 'female' };
+const DETAILED_KEYS = ['interests', 'behaviors', 'work_positions', 'work_employers', 'industries', 'life_events',
+  'family_statuses', 'income', 'education_schools', 'education_majors'];
+const detailedGroup = g => DETAILED_KEYS.flatMap(type => (g[type] || []).map(i => ({ type, name: i.name ?? String(i.id) })));
+
+function targeting(t = {}) {
+  const geo = t.geo_locations || {};
+  const top = detailedGroup(t);
+  return {
+    countries: geo.countries || [],
+    regions: (geo.regions || []).map(r => r.name),
+    cities: (geo.cities || []).map(c => c.name),
+    locationTypes: geo.location_types || [],
+    excludedCountries: t.excluded_geo_locations?.countries || [],
+    ageMin: t.age_min ?? null,
+    ageMax: t.age_max ?? null,
+    genders: (t.genders || []).map(g => GENDERS[g] || String(g)), // empty = everyone
+    locales: t.locales || [], // Meta locale IDs
+    // People must match every group, and any one item inside a group.
+    detailed: [top, ...(t.flexible_spec || []).map(detailedGroup)].filter(g => g.length),
+    excluded: t.exclusions ? detailedGroup(t.exclusions) : [],
+    customAudiences: (t.custom_audiences || []).map(a => a.name),
+    excludedCustomAudiences: (t.excluded_custom_audiences || []).map(a => a.name),
+    advantageAudience: t.targeting_automation?.advantage_audience === 1,
+    placements: t.publisher_platforms
+      ? {
+          automatic: false,
+          platforms: t.publisher_platforms,
+          positions: Object.fromEntries(t.publisher_platforms.map(p => [p, t[`${p}_positions`] || []])),
+          devices: t.device_platforms || [],
+        }
+      : { automatic: true },
+  };
+}
+
+const placementList = spec => (spec?.publisher_platforms || [])
+  .flatMap(p => (spec[`${p}_positions`] || ['all']).map(pos => `${p} ${pos}`));
+const firstText = list => list?.[0]?.text ?? null;
+
+function creative(c) {
+  const story = c.object_story_spec || {};
+  const ld = story.link_data || {}, vd = story.video_data || {}, pd = story.photo_data || {};
+  const feed = c.asset_feed_spec;
+  let images;
+  if (feed?.images?.length) {
+    // Placement asset customization: each image has a label, and rules map labels to placements.
+    const rules = feed.asset_customization_rules || [];
+    images = feed.images.map(img => {
+      const labels = (img.adlabels || []).map(l => l.name);
+      return { hash: img.hash || null, url: img.url || null,
+        placements: rules.filter(r => labels.includes(r.image_label?.name)).flatMap(r => placementList(r.customization_spec)) };
+    });
+  } else if (ld.child_attachments) {
+    images = ld.child_attachments.map(a => ({ hash: a.image_hash || null, url: a.picture || null, placements: [],
+      card: { title: a.name || null, description: a.description || null } }));
+  } else {
+    const hash = ld.image_hash || pd.image_hash || c.image_hash || null;
+    const url = c.image_url || ld.picture || pd.url || vd.image_url || null;
+    images = hash || url ? [{ hash, url, placements: [] }] : [];
+  }
+  return {
+    id: c.id,
+    format: feed ? 'asset_feed' : ld.child_attachments ? 'carousel' : vd.video_id ? 'video' : 'image',
+    body: c.body || ld.message || vd.message || firstText(feed?.bodies),
+    title: c.title || ld.name || vd.title || firstText(feed?.titles),
+    description: ld.description || firstText(feed?.descriptions),
+    cta: c.call_to_action_type || ld.call_to_action?.type || vd.call_to_action?.type || feed?.call_to_action_types?.[0] || null,
+    link: ld.link || vd.call_to_action?.value?.link || feed?.link_urls?.[0]?.website_url || null,
+    urlTags: c.url_tags || null,
+    thumbnailUrl: c.thumbnail_url || null,
+    images,
+    variants: feed ? { bodies: (feed.bodies || []).map(b => b.text), titles: (feed.titles || []).map(t => t.text) } : null,
+  };
+}
+
+// A campaign ends at its stop time, or when every ad set has an end time.
+function endTime(campaign, adsets) {
+  if (campaign.stop_time) return iso(campaign.stop_time);
+  if (!adsets.length || !adsets.every(a => a.end_time)) return null;
+  return adsets.map(a => iso(a.end_time)).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+}
+const lifecycle = (campaign, end, now) => (end && Date.parse(end) < now ? 'ended'
+  : campaign.effective_status === 'ACTIVE' ? 'active' : String(campaign.effective_status || 'unknown').toLowerCase());
+
+const noAccountId = body => JSON.parse(JSON.stringify(body, (k, v) => (k === 'account_id' ? undefined : v)));
+
+// ---------- modes ----------
+async function listCampaigns(entries, g, now) {
+  const campaigns = await Promise.all(entries.map(async e => {
+    try {
+      const [c, rows] = await Promise.all([
+        g.one(e.metaCampaignId, { fields: 'id,name,objective,effective_status,start_time,stop_time,adsets{end_time}' }),
+        g.all(`${e.metaCampaignId}/insights`, { fields: `${ROW_FIELDS},account_currency`, date_preset: 'maximum' }),
+      ]);
+      const end = endTime(c, c.adsets?.data || []);
+      return { key: e.key, name: c.name, objective: c.objective, status: lifecycle(c, end, now), start: iso(c.start_time), end,
+        currency: rows[0]?.account_currency || null, totals: rows[0] ? metricsRow(rows[0]) : null };
+    } catch (err) {
+      if (err.code === 190) throw err;
+      console.error('meta list', e.key, err.code, err.message);
+      return { key: e.key, error: errorName(err) };
+    }
+  }));
+  return { source: 'live', fetchedAt: new Date(now).toISOString(), campaigns };
+}
+
+async function campaignReport(entry, g, env, now) {
+  const id = entry.metaCampaignId;
+  const acct = String(env.META_AD_ACCOUNT_ID || '').replace(/^act_/, '');
+  const preset = { date_preset: 'maximum' };
+  const warnings = [];
+  // Nice-to-have calls: a failure becomes a warning, not an error page.
+  const optional = (name, promise) => promise.catch(err => {
+    warnings.push(name);
+    console.error('meta optional', name, err.code, err.message);
+    return null;
+  });
+  const insights = params => g.all(`${id}/insights`, { ...preset, ...params });
+
+  const [campaign, adsets, ads, totalRows, account, learning, creatives, adRows, daily, ...breakdownRows] = await Promise.all([
+    g.one(id, { fields: CAMPAIGN_FIELDS }),
+    g.all(`${id}/adsets`, { fields: ADSET_FIELDS }),
+    g.all(`${id}/ads`, { fields: 'id,name,status,effective_status,adset_id' }),
+    insights({ fields: TOTAL_FIELDS }),
+    acct ? optional('currency', g.one(`act_${acct}`, { fields: 'currency' })) : null,
+    optional('learningStage', g.all(`${id}/adsets`, { fields: 'id,learning_stage_info' })),
+    optional('creatives', g.all(`${id}/ads`, { fields: `id,creative{${CREATIVE_FIELDS}}` })),
+    optional('adResults', insights({ level: 'ad', fields: `ad_id,quality_ranking,engagement_rate_ranking,conversion_rate_ranking,${ROW_FIELDS}` })),
+    optional('daily', insights({ fields: `${ROW_FIELDS},frequency,date_start`, time_increment: '1' })),
+    ...Object.entries(BREAKDOWNS).map(([name, spec]) => optional(name, insights({
+      breakdowns: spec,
+      // The hourly breakdown doesn't support reach or actions.
+      fields: name === 'hourOfDay' ? 'spend,impressions,clicks,inline_link_clicks' : ROW_FIELDS,
+    }))),
+  ]);
+
+  const t = totalRows[0] || {};
+  const currency = t.account_currency || account?.currency || null;
+  const learnBy = Object.fromEntries((learning || []).map(a => [a.id, a.learning_stage_info]));
+  const creativeBy = Object.fromEntries((creatives || []).map(a => [a.id, a.creative]));
+  const resultBy = Object.fromEntries((adRows || []).map(r => [r.ad_id, r]));
+
+  const normAds = ads.map(a => {
+    const r = resultBy[a.id];
+    return {
+      id: a.id, name: a.name, status: a.status, effectiveStatus: a.effective_status, adsetId: a.adset_id,
+      creative: creativeBy[a.id] ? creative(creativeBy[a.id]) : null,
+      rankings: r ? { quality: r.quality_ranking, engagement: r.engagement_rate_ranking, conversion: r.conversion_rate_ranking } : null,
+      results: r ? metricsRow(r) : null,
+    };
+  });
+
+  // Image hashes → URLs. permalink_url is the stable one; creative image URLs expire.
+  const hashes = [...new Set(normAds.flatMap(a => a.creative?.images.map(i => i.hash) || []).filter(Boolean))];
+  if (hashes.length && acct) {
+    const found = await optional('images', g.all(`act_${acct}/adimages`, { hashes: JSON.stringify(hashes), fields: 'hash,url,permalink_url,width,height' }));
+    const byHash = Object.fromEntries((found || []).map(i => [i.hash, i]));
+    for (const img of normAds.flatMap(a => a.creative?.images || [])) {
+      const m = byHash[img.hash];
+      if (m) Object.assign(img, { url: img.url || m.url || null, permalink: m.permalink_url || null, width: m.width ?? null, height: m.height ?? null });
+    }
+  }
+
+  const end = endTime(campaign, adsets);
+  const status = lifecycle(campaign, end, now);
+  const breakdowns = Object.fromEntries(Object.entries(BREAKDOWNS).map(([name, spec], i) => [name,
+    breakdownRows[i] && breakdownRows[i].map(r => ({ dims: Object.fromEntries(spec.split(',').map(d => [d, r[d]])), ...metricsRow(r) }))]));
+
+  const body = noAccountId({
+    source: 'live', platform: 'meta', key: entry.key,
+    fetchedAt: new Date(now).toISOString(), apiVersion: env.META_API_VERSION || 'v27.0', currency, status,
+    period: { start: t.date_start || null, end: t.date_stop || null },
+    attribution: { setting: t.attribution_setting || null, label: attributionLabel(adsets[0]?.attribution_spec) },
+    campaign: {
+      id: campaign.id, name: campaign.name, objective: campaign.objective, status: campaign.status,
+      effectiveStatus: campaign.effective_status, buyingType: campaign.buying_type,
+      start: iso(campaign.start_time), end, budget: budget(campaign, currency),
+      specialAdCategories: campaign.special_ad_categories || [],
+    },
+    adsets: adsets.map(a => ({
+      id: a.id, name: a.name, status: a.status, effectiveStatus: a.effective_status,
+      optimizationGoal: a.optimization_goal, billingEvent: a.billing_event, bidStrategy: a.bid_strategy || null,
+      destinationType: a.destination_type || null, budget: budget(a, currency),
+      schedule: { start: iso(a.start_time), end: iso(a.end_time) },
+      attribution: attributionLabel(a.attribution_spec),
+      learningStage: learnBy[a.id] ? { status: learnBy[a.id].status, conversions: learnBy[a.id].conversions ?? null } : null,
+      targeting: targeting(a.targeting),
+    })),
+    ads: normAds,
+    totals: totalRows.length ? totals(t) : null,
+    breakdowns,
+    daily: daily && daily.map(r => ({ date: r.date_start, frequency: num(r.frequency), ...metricsRow(r) })),
+    warnings,
+    raw: { campaign, adsets, ads: ads.map(a => ({ ...a, creative: creativeBy[a.id] || null })), insights: totalRows[0] || null },
+  });
+  return { body, maxAge: status === 'ended' ? 86400 : 3600 };
+}
+
+// Pure request logic, so the tests can run it with a fake fetch.
+export async function run(method, query, { config = CONFIG, env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+  const reply = (status, body, maxAge = 0) => ({
+    status, body, cache: maxAge ? `s-maxage=${maxAge}, stale-while-revalidate=86400` : 'no-store',
+  });
+  if (method !== 'GET' && method !== 'HEAD') return reply(405, { error: 'method_not_allowed' });
+  if (!env.META_ACCESS_TOKEN) return reply(503, { error: 'not_configured' });
+
+  const entries = (config.campaigns || []).filter(c => c.platform === 'meta');
+  const g = graphClient(env, fetchImpl);
+  try {
+    if ('list' in query) {
+      for (const e of entries.filter(e => !isMetaId(e.metaCampaignId))) console.error('meta config: bad metaCampaignId for', e.key);
+      return reply(200, await listCampaigns(entries.filter(e => isMetaId(e.metaCampaignId)), g, now), 3600);
+    }
+    if (typeof query.c !== 'string') return reply(400, { error: 'bad_request' });
+    const entry = entries.find(e => e.key === query.c);
+    if (!entry) return reply(404, { error: 'not_found' });
+    if (!isMetaId(entry.metaCampaignId)) return reply(500, { error: 'config_error' });
+    const { body, maxAge } = await campaignReport(entry, g, env, now);
+    return reply(200, body, maxAge);
+  } catch (err) {
+    if (!(err instanceof MetaError)) {
+      console.error('meta internal', err);
+      return reply(500, { error: 'internal_error' });
+    }
+    console.error('meta upstream', err.code, err.message);
+    return reply(err.code === 190 ? 503 : err.code === 'timeout' ? 504 : 502, { error: errorName(err) });
+  }
+}
+
+export default async function handler(req, res) {
+  const out = await run(req.method, req.query || {});
+  res.setHeader('Cache-Control', out.cache);
+  res.status(out.status).json(out.body);
+}
