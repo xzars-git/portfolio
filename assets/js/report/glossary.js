@@ -1,7 +1,8 @@
 // Plain-English definitions for every technical term in the report, and the code that marks those terms in a section's HTML.
 // Each term: term (its name), plain (what it is), formula and why (optional), field (the Meta API field), theory (RESEARCH.md id),
-// re (where it appears in the text). The first match of each term per paragraph becomes a button that opens the definition.
-import { raw } from './format.js';
+// re (where it appears in the English text). The first match of each term per paragraph becomes a button that opens the definition.
+// In other languages the texts go through t(), and lang/strings.js gives each term its own pattern (termRe in format.js).
+import { raw, lang, termRe } from './format.js';
 
 export const TERMS = {
   // ---------- delivery and cost ----------
@@ -140,9 +141,9 @@ export const TERMS = {
   stdc: { term: 'See-Think-Do-Care', re: /\bSee-Think-Do-Care\b|\bfunnel stage\b/i, theory: 'T2',
     plain: "Avinash Kaushik's way to group people by intent: See (everyone who could care), Think (people weighing a choice), Do (people ready to act) and Care (existing customers)." },
   aida: { term: 'AIDA', re: /\bAIDA\b/, theory: 'T1',
-    plain: 'Attention, Interest, Desire, Action: the steps an ad leads people through. It is usually credited to E. St. Elmo Lewis (around 1898), but its origin is disputed.' },
+    plain: 'Attention, Interest, Desire, Action: the steps an ad leads people through. It is commonly credited to E. St. Elmo Lewis, but its origin is disputed.' },
   fatigue: { term: 'Ad fatigue', re: /\b(?:ad |creative )?fatigue\b/i, theory: 'T5',
-    plain: 'When people have seen an ad too often, it works less well and each result costs more. Meta labels an ad "Creative fatigue" when its cost per result is at least twice its past level.' },
+    plain: 'When people have seen an ad too often, it works less well and each result costs more. Meta labels an ad "Creative fatigue" when its cost per result is at least twice that of your past ads.' },
   messageMatch: { term: 'Message match', re: /\bmessage match\b/i, theory: 'T7',
     plain: "The landing page repeats the ad's promise, so visitors know at once that they are in the right place." },
   activation: { term: 'Brand vs activation', re: /\bactivation\b|\bbrand building\b/i, theory: 'T9',
@@ -156,7 +157,10 @@ const SKIP = new Set(['a', 'button', 'code', 'pre', 'summary', 'script', 'style'
 export const BLOCK = new Set(['p', 'li', 'dd', 'dt', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'figcaption', 'caption', 'div',
   'article', 'section', 'ul', 'ol', 'dl', 'table', 'tr', 'figure', 'small']);
 const VOID = new Set(['img', 'br', 'hr', 'input', 'meta', 'link', 'source', 'wbr', 'col', 'area']);
-const FIND = Object.entries(TERMS).map(([key, t]) => [key, new RegExp(t.re.source, `${t.re.flags}g`)]);
+// The pattern for each term in the current language. A language without a pattern for a term leaves it unmarked.
+export const reOf = key => (lang() === 'en' ? TERMS[key].re : termRe()[key]);
+const finds = {};
+const find = () => (finds[lang()] ||= Object.keys(TERMS).filter(reOf).map(key => [key, new RegExp(reOf(key).source, `${reOf(key).flags}g`)]));
 
 // Walks the tags, so callers know when a paragraph starts or ends and whether text may be marked.
 export function walk(src, onText, onBlock) {
@@ -181,7 +185,7 @@ export function annotateHtml(src) {
   let seen = new Set();
   return raw(walk(String(src), text => {
     const hits = [];
-    for (const [key, re] of FIND) {
+    for (const [key, re] of find()) {
       if (seen.has(key)) continue;
       re.lastIndex = 0;
       for (let m; (m = re.exec(text));) hits.push({ key, start: m.index, end: m.index + m[0].length });

@@ -1,7 +1,9 @@
 // The ads report page (/ads/): the campaign index, or one campaign's report in tabs (/ads/?c=<key>#<tab>).
 // Meta numbers come from /api/meta, or from the saved snapshot in /data/snapshots/ when the API is unavailable (always, locally).
 // Platforms without an API (TikTok Promote) are entered by hand in /data/manual/.
-import { html, label, money, dateRange, statusLabel, platformName, OBJECTIVES } from './format.js';
+// The app bar switches the language (English, Indonesian, Japanese) and the theme. Both are shared with the portfolio home
+// page through localStorage. A language change re-renders the page from the data already loaded.
+import { html, label, money, dateRange, statusLabel, platformName, OBJECTIVES, LOCALES, t, lang, setLang } from './format.js';
 import { renderSetup } from './setup.js';
 import { renderResults } from './results.js';
 import { renderEvaluation } from './evaluation.js';
@@ -19,12 +21,19 @@ const SECTIONS = [
   { id: 'raw', label: 'Raw data', render: renderRaw },
 ];
 const app = document.getElementById('app');
+let current = null; // the report on screen, for the downloads
 
-async function getJSON(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  const body = await res.json().catch(() => null);
-  if (!res.ok || !body) throw new Error(body?.error || `HTTP ${res.status}`);
-  return body;
+// Each URL is fetched once per page load, so a language change re-renders without new requests. A failure is kept too.
+const cache = new Map();
+function getJSON(url) {
+  if (!cache.has(url)) {
+    cache.set(url, fetch(url, { signal: AbortSignal.timeout(15000) }).then(async res => {
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body) throw new Error(body?.error || `HTTP ${res.status}`);
+      return body;
+    }));
+  }
+  return cache.get(url);
 }
 // A snapshot is a saved API response (the JSON download on the Raw data tab works). It keeps the status
 // it had when it was saved, so correct that once the end date has passed.
@@ -47,8 +56,8 @@ function badge(source, at) {
   const b = document.getElementById('src');
   b.hidden = !source;
   b.className = `badge${source === 'live' ? '' : ' snap'}`;
-  b.textContent = source === 'live' ? '● LIVE · Meta API' : source === 'manual' ? 'ENTERED BY HAND · no API'
-    : `SNAPSHOT${at ? ` · ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`;
+  b.textContent = source === 'live' ? t('● LIVE · Meta API') : source === 'manual' ? t('ENTERED BY HAND · no API')
+    : `${t('SNAPSHOT')}${at ? ` · ${new Date(at).toLocaleDateString(lang() === 'en' ? 'en-GB' : LOCALES[lang()], { day: 'numeric', month: 'short' })}` : ''}`;
 }
 function show(content) {
   app.innerHTML = String(content);
@@ -56,7 +65,8 @@ function show(content) {
 }
 function message(title, text) {
   badge(null);
-  show(html`<div class="card note"><h1 class="h">${title}</h1><p>${text}</p><p><a class="btn" href="/ads/">See all ad reports</a></p></div>`);
+  current = null;
+  show(html`<div class="card note"><h1 class="h">${title}</h1><p>${text}</p><p><a class="btn" href="/ads/">${t('See all ad reports')}</a></p></div>`);
 }
 
 async function index(config) {
@@ -71,9 +81,10 @@ async function index(config) {
   ]);
   const items = [...metaItems, ...otherItems];
   badge(source);
-  show(html`<h1 class="ptitle">Ad campaigns I ran</h1>
-    <p class="sub">Real campaigns, paid with my own money. Each report shows the setup, the decisions behind it
-      and every number Meta returned, pulled live from the Meta Marketing API.</p>
+  current = null;
+  document.title = `${t('Ads reports')} · Arsenius Purbandono`;
+  show(html`<h1 class="ptitle">${t('Ad campaigns I ran')}</h1>
+    <p class="sub">${t('Real campaigns, paid with my own money. Each report shows the setup, the decisions behind it and every number Meta returned, pulled live from the Meta Marketing API.')}</p>
     ${renderIndex(config.campaigns, items)}`);
 }
 
@@ -82,40 +93,40 @@ async function report(entry, benchmarks, config) {
   const others = (entry.compareWith || []).map(k => config.campaigns.find(c => c.key === k)).filter(Boolean);
   const [main, compare] = await Promise.all([load(entry).catch(() => null),
     Promise.all(others.map(e => load(e).then(x => ({ entry: e, report: x.data }), () => null)))]);
-  if (!main) return message('Report unavailable', 'Neither the live data nor the saved copy could be loaded. Please try again later.');
+  if (!main) return message(t('Report unavailable'), t('Neither the live data nor the saved copy could be loaded. Please try again later.'));
   const { data, apiError } = main;
-  const title = entry.title || data.campaign?.name || entry.key;
-  document.title = `${title} · Ads report`;
+  const title = entry.title ? t(entry.title) : data.campaign?.name || entry.key;
+  document.title = `${title} · ${t('Ads report')}`;
   badge(data.source, data.fetchedAt);
   const ctx = { report: data, entry, benchmarks, apiError, compare: compare.filter(Boolean) };
   const facts = [platformName(entry.platform), label(OBJECTIVES, data.campaign?.objective), statusLabel(data.status),
-    data.period?.start && dateRange(data.period.start, data.period.end), data.totals && `${money(data.totals.spend, data.currency)} spent`];
+    data.period?.start && dateRange(data.period.start, data.period.end), data.totals && t('{amount} spent', { amount: money(data.totals.spend, data.currency) })];
+  current = data;
   show(html`<h1 class="ptitle">${title}</h1>
     <p class="chips">${facts.filter(Boolean).map(f => html`<span class="chip">${f}</span>`)}</p>
-    <div class="tabs" role="tablist" aria-label="Report sections">${SECTIONS.map((s, i) => html`<button type="button" role="tab"
-      id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false" tabindex="-1"><span class="n">${i + 1}</span>${s.label}</button>`)}</div>
+    <div class="tabs" role="tablist" aria-label="${t('Report sections')}">${SECTIONS.map((s, i) => html`<button type="button" role="tab"
+      id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false" tabindex="-1"><span class="n">${i + 1}</span>${t(s.label)}</button>`)}</div>
     ${SECTIONS.map(s => html`<section class="panel" id="${s.id}" role="tabpanel" aria-labelledby="tab-${s.id}" hidden>${section(s, ctx)}</section>`)}`);
   tabs();
-  downloads(data);
 }
 
 // One broken section shouldn't take the whole report down.
 function section(s, ctx) {
   try { return annotateHtml(s.render(ctx)); } catch (err) {
     console.error(`ads report: ${s.id}`, err);
-    return html`<p class="card note">This part couldn't be shown. The other tabs still work.</p>`;
+    return html`<p class="card note">${t("This part couldn't be shown. The other tabs still work.")}</p>`;
   }
 }
 
 function tabs() {
   const list = [...app.querySelectorAll('[role=tab]')];
-  const panel = t => document.getElementById(t.getAttribute('aria-controls'));
+  const panel = x => document.getElementById(x.getAttribute('aria-controls'));
   const select = id => {
-    for (const t of list) {
-      const on = t.getAttribute('aria-controls') === id;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      panel(t).hidden = !on;
+    for (const x of list) {
+      const on = x.getAttribute('aria-controls') === id;
+      x.setAttribute('aria-selected', String(on));
+      x.tabIndex = on ? 0 : -1;
+      panel(x).hidden = !on;
     }
     // If the reader had scrolled into the old tab, start the new one at its top.
     const p = document.getElementById(id);
@@ -130,12 +141,12 @@ function tabs() {
     select(p.id);
     if (el !== p) el.scrollIntoView({ block: 'start' });
   };
-  list.forEach((t, i) => {
-    t.addEventListener('click', () => {
-      select(t.getAttribute('aria-controls'));
-      history.replaceState(null, '', `#${t.getAttribute('aria-controls')}`);
+  list.forEach((x, i) => {
+    x.addEventListener('click', () => {
+      select(x.getAttribute('aria-controls'));
+      history.replaceState(null, '', `#${x.getAttribute('aria-controls')}`);
     });
-    t.addEventListener('keydown', e => {
+    x.addEventListener('keydown', e => {
       const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[e.key];
       if (j === undefined) return;
       e.preventDefault();
@@ -144,20 +155,18 @@ function tabs() {
       next.focus();
     });
   });
-  addEventListener('hashchange', route);
+  window.onhashchange = route; // replaced, not added, on every re-render
   route();
 }
 
-function downloads(r) {
-  app.addEventListener('click', e => {
-    const id = e.target.closest('[data-download]')?.dataset.download;
-    if (!id) return;
-    const day = String(r.fetchedAt || '').slice(0, 10);
-    if (id === 'json') return save(`${r.key}-${day}.json`, JSON.stringify(r, null, 2), 'application/json');
-    const t = rawTables(r).find(x => x.id === id);
-    if (t) save(`${r.key}-${t.id}-${day}.csv`, toCsv(t), 'text/csv;charset=utf-8');
-  });
-}
+app.addEventListener('click', e => {
+  const id = e.target.closest('[data-download]')?.dataset.download, r = current;
+  if (!id || !r) return;
+  const day = String(r.fetchedAt || '').slice(0, 10);
+  if (id === 'json') return save(`${r.key}-${day}.json`, JSON.stringify(r, null, 2), 'application/json');
+  const tb = rawTables(r).find(x => x.id === id);
+  if (tb) save(`${r.key}-${tb.id}-${day}.csv`, toCsv(tb), 'text/csv;charset=utf-8');
+});
 function save(name, text, type) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   document.body.append(a);
@@ -175,20 +184,71 @@ document.addEventListener('error', e => {
     img.dataset.fallback = rest.join(' ');
     img.src = next;
   } else {
-    img.replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: 'Image no longer available' }));
+    img.replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: t('Image no longer available') }));
   }
 }, true);
 
-initPopover();
-
-const key = new URLSearchParams(location.search).get('c');
-try {
-  const [config, benchmarks] = await Promise.all([getJSON('/data/campaigns.json'), getJSON('/data/benchmarks.json').catch(() => ({}))]);
-  const entry = key && config.campaigns.find(c => c.key === key);
-  if (!key) await index(config);
-  else if (!entry) message('Campaign not found', `There's no public report called "${key}".`);
-  else await report(entry, benchmarks, config);
-} catch (err) {
-  console.error('ads report', err);
-  message('Something went wrong', 'The report could not load. Please try again later.');
+// ---------- app bar: theme and language ----------
+const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)'), themeBtn = document.getElementById('themeBtn');
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, drop: k => { try { localStorage.removeItem(k); } catch {} } };
+const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : mq.matches);
+function paintTheme() {
+  const d = isDark();
+  themeBtn.textContent = d ? '☀' : '☾';
+  themeBtn.setAttribute('aria-label', t(d ? 'Light mode' : 'Dark mode'));
 }
+themeBtn.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  // Back to following the system when the choice matches it, as on the home page.
+  if ((next === 'dark') === mq.matches) { delete root.dataset.theme; store.drop('theme'); } else { root.dataset.theme = next; store.set('theme', next); }
+  paintTheme();
+});
+mq.addEventListener('change', paintTheme);
+
+const LANGS = ['en', 'id', 'ja'];
+const firstLang = () => [new URLSearchParams(location.search).get('lang'), store.get('lang'), (navigator.language || 'en').slice(0, 2)]
+  .find(l => LANGS.includes(l)) || 'en';
+async function useLang(code) {
+  try { setLang(code, code === 'en' ? {} : await import('./lang/strings.js')); } catch (err) {
+    console.error('ads report: language', err);
+    setLang('en');
+  }
+  root.lang = lang();
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang()));
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+  paintTheme();
+}
+for (const b of document.querySelectorAll('[data-lang]')) {
+  b.addEventListener('click', async () => {
+    const code = b.dataset.lang;
+    if (code === lang()) return;
+    store.set('lang', code);
+    const u = new URL(location);
+    u.searchParams.set('lang', code);
+    history.replaceState(null, '', u);
+    const y = scrollY;
+    await useLang(code);
+    await main();
+    scrollTo(0, y);
+  });
+}
+
+async function main() {
+  const key = new URLSearchParams(location.search).get('c');
+  try {
+    const [config, benchmarks] = await Promise.all([getJSON('/data/campaigns.json'), getJSON('/data/benchmarks.json').catch(() => ({}))]);
+    const entry = key && config.campaigns.find(c => c.key === key);
+    if (!key) await index(config);
+    else if (!entry) message(t('Campaign not found'), t('There\'s no public report called "{key}".', { key }));
+    else await report(entry, benchmarks, config);
+  } catch (err) {
+    console.error('ads report', err);
+    message(t('Something went wrong'), t('The report could not load. Please try again later.'));
+  }
+}
+
+initPopover();
+await useLang(firstLang());
+await main();

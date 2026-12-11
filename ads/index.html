@@ -26,11 +26,20 @@
 <noscript><style>.skel, #src { display: none }</style></noscript>
 </head>
 <body>
+<header class="statusbar">
+  <a class="sb-logo plate plate-sm" href="/" aria-label="Portfolio home" data-t-label="Portfolio home">AP·2023</a>
+  <div class="sb-right">
+    <div class="langs" role="group" aria-label="Language" data-t-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button><button type="button" data-lang="id" lang="id" aria-pressed="false">ID</button><button type="button" data-lang="ja" lang="ja" aria-pressed="false">日本</button>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Dark mode">☾</button>
+  </div>
+</header>
 <div class="wrap">
-  <nav class="top" aria-label="Site"><a href="/">← Portfolio</a><a href="/ads/">All ad reports</a><span id="src" class="badge snap">Loading…</span></nav>
-  <p class="brand" aria-hidden="true"><span class="plate">Ads</span><span class="plate y">Report</span></p>
+  <nav class="top" aria-label="Site" data-t-label="Site"><a href="/" data-t="← Portfolio">← Portfolio</a><a href="/ads/" data-t="All ad reports">All ad reports</a><span id="src" class="badge snap" data-t="Loading…">Loading…</span></nav>
+  <p class="brand" aria-hidden="true"><span class="plate" data-t="Ads">Ads</span><span class="plate y" data-t="Report">Report</span></p>
   <main id="app" aria-busy="true"><noscript><div class="card note"><p>This report needs JavaScript to load its numbers. Please turn it on and reload the page.</p></div></noscript><div class="card skel"></div><div class="card skel"></div></main>
-  <footer class="foot">Meta numbers come from the Meta Marketing API with read-only access and are cached for up to an hour.
+  <footer class="foot" data-t="Meta numbers come from the Meta Marketing API with read-only access and are cached for up to an hour. If the API is unavailable, the page shows a saved snapshot. Platforms without an API are entered by hand. The badge at the top always says which.">Meta numbers come from the Meta Marketing API with read-only access and are cached for up to an hour.
     If the API is unavailable, the page shows a saved snapshot. Platforms without an API are entered by hand. The badge at the top always says which.</footer>
 </div>
 </body>

@@ -8,7 +8,9 @@ import { renderIndex, summaryOf } from '../assets/js/report/list.js';
 import { analyse, wilson, sampleSize } from '../assets/js/report/rules.js';
 import { renderResults } from '../assets/js/report/results.js';
 import { renderEvaluation } from '../assets/js/report/evaluation.js';
-import { TERMS, annotateHtml } from '../assets/js/report/glossary.js';
+import { TERMS, annotateHtml, reOf } from '../assets/js/report/glossary.js';
+import { setLang, missing, t } from '../assets/js/report/format.js';
+import * as LANG_TABLE from '../assets/js/report/lang/strings.js';
 import { THEORIES, renderTheory } from '../assets/js/report/theory.js';
 
 const json = p => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
@@ -229,7 +231,7 @@ function unmarked(page) {
   for (const block of s.split(/<\/?(?:p|li|dd|dt|h[1-6]|td|th|figcaption|caption|div|article|section|ul|ol|dl|table|tr|figure|small)\b[^>]*>/)) {
     const marked = new Set([...block.matchAll(/data-term="(\w+)"/g)].map(m => m[1]));
     const text = block.replace(/<button[^>]*class="term"[^>]*>[^<]*<\/button>/g, ' ').replace(/<[^>]+>/g, '');
-    for (const [k, t] of Object.entries(TERMS)) if (!marked.has(k) && t.re.test(text)) misses.push(`${k} in "${text.trim().slice(0, 70)}"`);
+    for (const k of Object.keys(TERMS)) if (!marked.has(k) && reOf(k)?.test(text)) misses.push(`${k} in "${text.trim().slice(0, 70)}"`);
   }
   return misses;
 }
@@ -328,6 +330,48 @@ test('the old one-campaign page redirects to /ads/, and the portfolio links ther
     assert.ok(!existsSync(new URL(`../${f}`, import.meta.url)), `${f} should be gone`);
   const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(!home.includes('ads-report') && home.includes('href="ads/"'));
+});
+
+// Every text the report shows has an Indonesian and a Japanese version, and the glossary still marks its terms in both.
+test('translations: every text has Indonesian and Japanese, with the same placeholders, and terms are marked', () => {
+  const rows = readFileSync(new URL('../assets/js/report/lang/strings.js', import.meta.url), 'utf8').match(/^ {2}\[`[^`]*`/gm).map(r => r.slice(4, -1));
+  assert.deepEqual(rows.filter((r, i) => rows.indexOf(r) !== i), [], 'each English text has one row');
+  const holes = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
+  for (const [en, tr] of Object.entries(LANG_TABLE.STRINGS)) {
+    assert.ok(tr.length === 2 && tr.every(x => typeof x === 'string' && x.trim()), `incomplete row: ${en}`);
+    for (const x of tr) assert.equal(holes(x), holes(en), `placeholders differ: "${en}" → "${x}"`);
+  }
+  // Texts outside the five tabs: the page shell (data-t), app.js and the popover (literal t() calls), and the whole glossary.
+  const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  const literal = ['assets/js/report/app.js', 'assets/js/report/popover.js'].map(read).join('')
+    .matchAll(/\bth?\((['"])((?:\\.|(?!\1).)*)\1/g);
+  const shell = read('ads/index.html').matchAll(/data-t(?:-label)?="([^"]*)"/g);
+  const extra = [...[...literal].map(m => m[2].replace(/\\(.)/g, '$1')), ...[...shell].map(m => m[1]),
+    ...Object.values(TERMS).flatMap(x => [x.term, x.plain, x.formula, x.why]).filter(Boolean),
+    ...['Setup', 'Results', 'Evaluation', 'Theory', 'Raw data']];
+  const stage = s => ({ ...snap, adsets: [{ ...snap.adsets[0], learningStage: s }] });
+  const cases = [[snap, entry, [{ entry: tiktokEntry, report: tiktok }]], [weak, entry], [leads, entry], [{ ...base, totals: null }, entry],
+    [tiktok, tiktokEntry, [{ entry, report: snap }]], [stage({ status: 'FAIL' }), entry], [stage({ status: 'LEARNING', conversions: 12 }), entry],
+    [stage({ status: 'SUCCESS' }), entry], [{ ...snap, source: 'live' }, entry]];
+  try {
+    for (const code of ['id', 'ja']) {
+      setLang(code, LANG_TABLE);
+      missing.clear();
+      const pages = cases.flatMap(([report, e, compare]) => [renderSetup, renderResults, renderEvaluation, renderTheory, renderRaw]
+        .map(f => String(annotateHtml(f({ report, entry: e, benchmarks, apiError: 'token_expired', compare })))));
+      pages.push(String(renderIndex(config.campaigns, [summaryOf(snap), { key: tiktokEntry.key, error: 'x' }])));
+      extra.forEach(s => t(s));
+      assert.deepEqual([...missing], [], `${code}: no translation for`);
+      pages.forEach(clean);
+      const misses = [...new Set(pages.flatMap(unmarked))];
+      assert.deepEqual(misses, [], `${code}: unmarked terms:\n      ${misses.slice(0, 8).join('\n      ')}`);
+      const all = pages.join('');
+      for (const k of ['cpm', 'linkCtr', 'lpvRate', 'likely', 'advantageAudience', 'attribution', 'learning', 'sampleSize', 'pixel', 'utm', 'impressions', 'placements'])
+        assert.ok(all.includes(`data-term="${k}"`), `${code}: never marked: ${k}`);
+      assert.ok(!/Link CTR|landing page views|Amount spent/.test(all.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<pre>[\s\S]*?<\/pre>|<code>[^<]*<\/code>/g, '')),
+        `${code}: English left on the page`);
+    }
+  } finally { setLang('en'); }
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

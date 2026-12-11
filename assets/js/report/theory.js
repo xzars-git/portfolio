@@ -1,7 +1,8 @@
 // Section 4, Theory: the ideas behind the rules. Each card says what the idea is, how the report uses it, what it shows
 // in this campaign, which insights cite it, and where it comes from. P = primary source (the author or the platform),
 // S = someone else's summary. Every source was checked against the original page on the `checked` date (RESEARCH.md).
-import { html, num, link, label, benchValue, OBJECTIVES } from './format.js';
+// Source titles stay in their original language; everything else goes through t().
+import { html, num, link, label, benchValue, when, OBJECTIVES, t, sp, lower, count, stop } from './format.js';
 import { analysis, rate, range, actionName } from './rules.js';
 
 const src = (title, url, kind, note = '', checked = '2026-12-11') => ({ title, url, kind, note, checked });
@@ -17,9 +18,11 @@ export const THEORIES = {
     use: 'Impressions stand for attention, link clicks for interest, landing page views for desire, and leads or contacts for action.',
     live: ({ report: r, entry: e = {} }) => {
       if (r.totals.impressions == null || r.totals.linkClicks == null) return null;
-      const t = r.totals, act = ['leads', 'contacts'].filter(k => e.pixelEvents?.[k] || t[k] > 0).map(k => `${num(t[k] || 0)} ${actionName(k, e)}`);
-      return `Attention: ${num(t.impressions)} impressions. Interest: ${num(t.linkClicks)} link clicks. Desire: ${num(t.lpv || 0)} landing page views.${
-        act.length ? ` Action: ${act.join('; ')}.` : ''}`;
+      const tt = r.totals, act = ['leads', 'contacts'].filter(k => e.pixelEvents?.[k] || tt[k] > 0)
+        .map(k => t('{n} {action}', { n: num(tt[k] || 0), action: actionName(k, e) }));
+      return sp(t('Attention: {impressions}. Interest: {clicks}. Desire: {lpv}.',
+        { impressions: count('impressions', tt.impressions), clicks: count('linkClicks', tt.linkClicks), lpv: count('lpv', tt.lpv || 0) }),
+      act.length && t('Action: {actions}.', { actions: act.join('; ') }));
     },
     sources: [src('Iwamoto (2024), The origin of AIDA, Japan Marketing History Review', 'https://www.jstage.jst.go.jp/article/jmhr/3/2/3_150/_article/-char/en', 'P'),
       src('Wikipedia: AIDA (marketing)', 'https://en.wikipedia.org/wiki/AIDA_(marketing)', 'S', 'The acronym itself first appeared in print in 1921.')] },
@@ -27,12 +30,13 @@ export const THEORIES = {
     idea: 'Group people by intent, not by funnel position. See: everyone who could be interested, with no intent to buy yet. Think: a little intent. Do: strong intent, close to acting. Care: customers who came back more than once. Each group needs its own content and its own measures.',
     use: "The report places each campaign's objective in a stage and judges it on that stage's measures.",
     live: ({ report: r }) => { const s = STAGES[r.campaign?.objective];
-      return s && `A ${label(OBJECTIVES, r.campaign.objective).toLowerCase()} campaign speaks to the ${s[0]} audience, so judge it on ${s[1]}.`; },
+      return s && t('A {objective} campaign speaks to the {stage} audience, so judge it on {measures}.',
+        { objective: lower(label(OBJECTIVES, r.campaign.objective)), stage: t(s[0]), measures: t(s[1]) }); },
     sources: [src('Avinash Kaushik (2015), See, Think, Do, Care winning combo', 'https://www.kaushik.net/avinash/see-think-do-care-win-content-marketing-measurement/', 'P')] },
   T3: { name: 'Marketing funnel',
     idea: 'People move step by step from seeing an ad to acting on it, and every step loses some of them. The rate at each step shows where people drop off.',
     use: 'The chain in Results shows each step, and the next test goes to the weakest one.',
-    live: (ctx, a) => a.levers.length && `${a.levers.map(l => `${l.label} ${rate(l.rate)}`).join(' → ')}.`,
+    live: (ctx, a) => a.levers.length && `${a.levers.map(l => `${l.label} ${rate(l.rate)}`).join(' → ')}${stop()}`,
     sources: [src('PushON (2022), See Think Do Care vs the marketing funnel', 'https://www.pushon.co.uk/blog/see-think-do-care-vs-the-marketing-funnel', 'S'),
       src('MHI Media (2026), Meta Ads Funnel Benchmarks', 'https://mhigrowthengine.com/blog/meta-ads-funnel-benchmarks-2026/', 'S',
         'The landing page view rate benchmark.', '2026-12-10')] },
@@ -62,7 +66,8 @@ export const THEORIES = {
     idea: "Small samples give noisy rates. Decide the sample size before a test, and don't stop it as soon as a difference looks real: checking again and again makes false winners more likely. The usual standard is 95% confidence and 80% power.",
     use: "Every rate has a likely range (a Wilson interval), and the next test comes with the number of people it needs (Evan Miller's formula).",
     live: (ctx, a) => { const L = a.levers.filter(l => l.x > 0), s = a.plan?.size;
-      return L.length && `Likely ${L.map(l => `${l.label} ${range(l.ci)}`).join('; ')}.${s ? ` A fair test of the next change needs about ${num(s.each)} ${s.unit} per version.` : ''}`; },
+      return L.length && sp(t('Likely {ranges}.', { ranges: L.map(l => `${l.label} ${range(l.ci)}`).join('; ') }),
+        s && t('A fair test of the next change needs about {n} {unit} per version.', { n: num(s.each), unit: s.unit })); },
     sources: [src('Evan Miller (2010), How not to run an A/B test', 'https://www.evanmiller.org/how-not-to-run-an-ab-test.html', 'P'),
       src('Evan Miller, Sample size calculator', 'https://www.evanmiller.org/ab-testing/sample-size.html', 'P')] },
   T9: { name: 'Brand vs activation',
@@ -73,32 +78,30 @@ export const THEORIES = {
       src('Thinkbox: The Long and the Short of It', 'https://www.thinkbox.tv/research/thinkbox-research/the-long-and-the-short-of-it', 'S')] },
 };
 
-export const theoryChip = id => html`<a class="chip" href="#theory-${id.toLowerCase()}">${THEORIES[id].name}</a>`;
+export const theoryChip = id => html`<a class="chip" href="#theory-${id.toLowerCase()}">${t(THEORIES[id].name)}</a>`;
 
-const day = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const KIND = { P: 'Primary', S: 'Summary' };
 
-function card(id, t, ctx, a) {
+function card(id, th, ctx, a) {
   const cited = a.insights.filter(i => i.theory.includes(id));
-  const refs = [...cited.map(i => [`#ins-${i.id}`, i.title]), ...(id === 'T8' && a.plan ? [['#next-test', 'The next test']] : [])];
-  const line = ctx.report.totals && (t.live ? t.live(ctx, a) : cited[0]?.what);
+  const refs = [...cited.map(i => [`#ins-${i.id}`, i.title]), ...(id === 'T8' && a.plan ? [['#next-test', t('The next test')]] : [])];
+  const line = ctx.report.totals && (th.live ? th.live(ctx, a) : cited[0]?.what);
   return html`<article class="card th" id="theory-${id.toLowerCase()}">
-    <h4 data-plain>${t.name}</h4><p>${t.idea}</p><p><b>In this report:</b> ${t.use}</p>
-    <p class="ks"><b>In this campaign:</b> ${line || 'Not measured in this campaign.'}</p>
-    ${refs.length ? html`<p class="ks">Used in: ${refs.map(([href, text], i) => html`${i ? ' · ' : ''}<a href="${href}">${text}</a>`)}</p>` : ''}
-    <ul class="src">${t.sources.map(s => html`<li><span class="chip" data-plain>${KIND[s.kind]}</span> ${link(s.url, s.title)}${s.note ? ` ${s.note}` : ''}${
-      s.checked ? '' : ' Not yet checked against the original page.'}</li>`)}</ul></article>`;
+    <h4 data-plain>${t(th.name)}</h4><p>${t(th.idea)}</p><p><b>${t('In this report:')}</b> ${t(th.use)}</p>
+    <p class="ks"><b>${t('In this campaign:')}</b> ${line || t('Not measured in this campaign.')}</p>
+    ${refs.length ? html`<p class="ks">${t('Used in:')} ${refs.map(([href, text], i) => html`${i ? ' · ' : ''}<a href="${href}">${text}</a>`)}</p>` : ''}
+    <ul class="src">${th.sources.map(s => html`<li><span class="chip" data-plain>${t(KIND[s.kind])}</span> ${link(s.url, s.title)}${s.note ? ` ${t(s.note)}` : ''}${
+      s.checked ? '' : ` ${t('Not yet checked against the original page.')}`}</li>`)}</ul></article>`;
 }
 
 export function renderTheory(ctx) {
   const a = analysis(ctx), bm = ctx.benchmarks || {};
   // The benchmarks only apply to the funnel rates, so a report without them (TikTok Promote) shows none.
   const used = a.levers.length ? [...Object.values(bm[ctx.report.campaign?.objective] || {}), ...Object.values(bm.ALL || {})].filter(b => b?.source) : [];
-  const latest = Object.values(THEORIES).flatMap(t => t.sources.map(s => s.checked)).filter(Boolean).sort().pop();
-  return html`<p class="sub">The ideas behind the insights. "Primary" means the author or the platform itself; "Summary" means someone else's write-up.
-      Sources were last checked against the original pages on ${day(latest)}.</p>
-    <div class="theory">${Object.entries(THEORIES).map(([id, t]) => card(id, t, ctx, a))}</div>
-    ${used.length ? html`<h3 class="h">Benchmarks</h3><div class="card"><ul class="list">${used.map(b => html`<li><b>${b.label}:</b> ${benchValue(b)}.
-      ${link(b.url, b.source)}${b.region ? ` (${b.region})` : ''}.${b.note ? ` ${b.note}` : ''}${
-      b.verified === false ? ' Not yet checked against the original report.' : ''}</li>`)}</ul></div>` : ''}`;
+  const latest = Object.values(THEORIES).flatMap(x => x.sources.map(s => s.checked)).filter(Boolean).sort().pop();
+  return html`<p class="sub">${t('The ideas behind the insights. "Primary" means the author or the platform itself; "Summary" means someone else\'s write-up. Sources were last checked against the original pages on {date}.', { date: when(latest) })}</p>
+    <div class="theory">${Object.entries(THEORIES).map(([id, x]) => card(id, x, ctx, a))}</div>
+    ${used.length ? html`<h3 class="h">${t('Benchmarks')}</h3><div class="card"><ul class="list">${used.map(b => html`<li><b>${t(b.label)}:</b> ${benchValue(b)}${stop()}
+      ${link(b.url, b.source)}${b.region ? ` (${t(b.region)})` : ''}${stop()}${b.note ? ` ${t(b.note)}` : ''}${
+      b.verified === false ? ` ${t('Not yet checked against the original report.')}` : ''}</li>`)}</ul></div>` : ''}`;
 }

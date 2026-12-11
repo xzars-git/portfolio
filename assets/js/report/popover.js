@@ -2,6 +2,7 @@
 // until a second tap, a click elsewhere or Esc. It is positioned in page coordinates, so it scrolls with the term.
 import { TERMS } from './glossary.js';
 import { THEORIES } from './theory.js';
+import { t } from './format.js';
 
 export function initPopover() {
   const tip = Object.assign(document.createElement('div'), { id: 'term-tip', role: 'tooltip', hidden: true });
@@ -9,10 +10,11 @@ export function initPopover() {
   let shownFor = null, pinned = false;
 
   function show(btn) {
-    const t = TERMS[btn.dataset.term];
-    if (!t) return;
-    tip.replaceChildren(...[['b', t.term], ['p', t.plain], t.formula && ['p', t.formula, 'f'], t.why && ['p', t.why],
-      t.field && ['p', `Meta field: ${t.field}`, 'f'], THEORIES[t.theory] && ['p', `More in the Theory tab: ${THEORIES[t.theory].name}.`, 'f']].filter(Boolean)
+    const d = TERMS[btn.dataset.term];
+    if (!d) return;
+    tip.replaceChildren(...[['b', t(d.term)], ['p', t(d.plain)], d.formula && ['p', t(d.formula), 'f'], d.why && ['p', t(d.why)],
+      d.field && ['p', t('Meta field: {field}', { field: d.field }), 'f'],
+      THEORIES[d.theory] && ['p', t('More in the Theory tab: {name}.', { name: t(THEORIES[d.theory].name) }), 'f']].filter(Boolean)
       .map(([tag, text, cls]) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' })));
     tip.hidden = false;
     const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
