@@ -490,6 +490,7 @@ html[lang=ja] .mob-card h3{font-weight:900}
 /* ---------- theme toggle + dark tweaks ---------- */
 .theme-btn{background:none;color:var(--w);border:2px solid var(--w);font:700 13px var(--mono);padding:3px 8px;cursor:pointer;line-height:1.2}
 .theme-btn:hover{background:var(--y);color:var(--k);border-color:var(--y)}
+#themeBtn svg{display:block}
 :root[data-theme=dark] .stamp.prod{color:#4ADE80}:root[data-theme=dark] .stamp.proto{color:#A78BFA}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stamp.prod{color:#4ADE80}:root:not([data-theme=light]) .stamp.proto{color:#A78BFA}}
 .aw-shots a{flex:var(--r,.46) 1 calc(var(--r,.46)*300px);max-width:calc(var(--r,.46)*480px);display:block}

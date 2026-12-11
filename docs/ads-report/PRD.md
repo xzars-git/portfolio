@@ -176,6 +176,7 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 - **Loading:** skeleton cards, so the page never blanks while waiting for the API.
 - **Print:** each section prints cleanly, so a recruiter can get a PDF.
 - **App bar and languages (added 2026-12-11):** the home page's status bar sits on top of `/ads/` too: the logo links home, EN / ID / 日本 switch the language, and ☀/☾ switches the theme. The choices are shared with the home page. Everything is translated: labels, insights, the glossary, the Theory cards and the campaign texts. Numbers and dates follow the language (Rp42.209 and 9 Des in Indonesian, 2026年12月9日 in Japanese). Brand names, source titles, Meta field names and the ad copy stay as they are. A language change re-renders the page from the data already loaded, with no new API call.
+- **First screen and phones (added 2026-12-11, UX audit batch 1):** an "In short" card sits above the tabs: the result and its cost, what worked, what to fix and the next test, each linked to its detail. On Results the insights come before the charts. On phones (≤600px) the app bar scrolls away, only the tabs stay pinned and all five fit in one row; headline numbers sit two by two. Every control has a tap area of at least 44px (invisible layers where the visible size stays small). The theme button uses SVG sun/moon icons. The Ads / Report plates show only on the index, not on a report.
 
 ## 10. Build phases (each ends with a check)
 | # | Phase | Done when |

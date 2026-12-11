@@ -6,7 +6,7 @@ import { renderSetup } from '../assets/js/report/setup.js';
 import { renderRaw, rawTables, toCsv } from '../assets/js/report/raw.js';
 import { renderIndex, summaryOf } from '../assets/js/report/list.js';
 import { analyse, wilson, sampleSize } from '../assets/js/report/rules.js';
-import { renderResults } from '../assets/js/report/results.js';
+import { renderResults, renderSummary } from '../assets/js/report/results.js';
 import { renderEvaluation } from '../assets/js/report/evaluation.js';
 import { TERMS, annotateHtml, reOf } from '../assets/js/report/glossary.js';
 import { setLang, missing, t } from '../assets/js/report/format.js';
@@ -332,6 +332,15 @@ test('the old one-campaign page redirects to /ads/, and the portfolio links ther
   assert.ok(!home.includes('ads-report') && home.includes('href="ads/"'));
 });
 
+test('summary card: the result, what worked, what to fix and the next test, each linked to its detail', () => {
+  const s = String(renderSummary({ report: snap, entry, benchmarks }));
+  has(s, ['In short', 'landing page views', 'href="#results"', 'href="#ins-ctr"', 'href="#ins-contact-gap"', 'href="#next-test"']);
+  const tk = String(renderSummary({ report: tiktok, entry: tiktokEntry, benchmarks }));
+  has(tk, ['6,025 video views', 'The ad ran outside the target market']);
+  assert.ok(!tk.includes('next-test') && !tk.includes('Works'), 'rows without content are left out');
+  assert.equal(String(renderSummary({ report: { ...base, totals: null }, entry, benchmarks })), '');
+});
+
 // Every text the report shows has an Indonesian and a Japanese version, and the glossary still marks its terms in both.
 test('translations: every text has Indonesian and Japanese, with the same placeholders, and terms are marked', () => {
   const rows = readFileSync(new URL('../assets/js/report/lang/strings.js', import.meta.url), 'utf8').match(/^ {2}\[`[^`]*`/gm).map(r => r.slice(4, -1));
@@ -357,7 +366,7 @@ test('translations: every text has Indonesian and Japanese, with the same placeh
     for (const code of ['id', 'ja']) {
       setLang(code, LANG_TABLE);
       missing.clear();
-      const pages = cases.flatMap(([report, e, compare]) => [renderSetup, renderResults, renderEvaluation, renderTheory, renderRaw]
+      const pages = cases.flatMap(([report, e, compare]) => [renderSummary, renderSetup, renderResults, renderEvaluation, renderTheory, renderRaw]
         .map(f => String(annotateHtml(f({ report, entry: e, benchmarks, apiError: 'token_expired', compare })))));
       pages.push(String(renderIndex(config.campaigns, [summaryOf(snap), { key: tiktokEntry.key, error: 'x' }])));
       extra.forEach(s => t(s));

@@ -1,8 +1,8 @@
 // Section 2, Results: the headline numbers, how the result was made step by step, what the data says,
 // and where and who saw the ad. Every chart's numbers are also in the Raw data tab.
 import { html, num, pct, money, benchValue, link, placementName, countryName, genderName, ageName, when, dayMonth,
-  t, th, costPer } from './format.js';
-import { analysis, actionName, rate, range, UNITS } from './rules.js';
+  t, th, costPer, count } from './format.js';
+import { analysis, actionName, rate, range, cap, UNITS } from './rules.js';
 import { theoryChip } from './theory.js';
 
 const STATUS = { above: ['▲', 'Above benchmark'], within: ['✓', 'Within typical range'], unclear: ['?', 'Too early to tell'],
@@ -22,9 +22,9 @@ export function renderResults(ctx) {
   if (!r.totals) return html`<div class="card note"><p>${t("No results yet. Meta hasn't reported any delivery for this campaign.")}</p></div>`;
   return html`<div class="kpis">${a.kpis.map(kpi)}</div>
     <p class="ks">${t('"Likely" is the range the true rate probably falls in (95% confidence). The fewer people, the wider it is.')}</p>
-    ${a.levers.length ? chain(r, ctx.entry || {}, a) : ''}
     <h3 class="h">${t('What the data says')}</h3>
     <div class="insights">${a.insights.filter(i => i.section === 'results').map(insightCard)}</div>
+    ${a.levers.length ? chain(r, ctx.entry || {}, a) : ''}
     ${whereWho(r)}${daily(r, a.goal)}
     <p><a href="#raw">${t('See every number in the raw data')}</a></p>`;
 }
@@ -36,7 +36,24 @@ function kpi(k) {
     ${k.meter != null ? html`<p class="meter" aria-hidden="true"><i style="width:${k.meter.toFixed(1)}%"></i></p>` : ''}
     ${k.sub ? html`<p class="ks">${k.sub}</p>` : ''}
     ${l ? html`<p class="ks">${t('Likely {range}', { range: range(l.ci) })}${b ? ` · ${t('benchmark {value}', { value: benchValue(b) })}` : ''}</p>
-      <p>${statusChip(l.status)}</p>${b ? html`<p class="ks">${th('Source: {source}', { source: source(b) })}</p>` : ''}` : ''}</article>`;
+      <p>${statusChip(l.status)}</p>${b ? html`<p class="ks ksrc">${th('Source: {source}', { source: source(b) })}</p>` : ''}` : ''}</article>`;
+}
+
+// The 10-second version, above the tabs: the result, what worked, what to fix and the next test. Each line links to its detail.
+export function renderSummary(ctx) {
+  const a = analysis(ctx), r = ctx.report, tt = r.totals;
+  if (!tt) return '';
+  const first = level => a.insights.find(i => i.level === level && i.section === 'results');
+  const works = first('works'), fix = first('fix');
+  const rows = [
+    [t('Result'), html`<b>${count(a.goal, tt[a.goal])}</b>${tt[a.goal] > 0
+      ? html` <span class="mut">· ${t('{cost} each', { cost: money(tt.spend / tt[a.goal], r.currency) })}</span>` : ''}`, '#results'],
+    works && [t('Works'), works.title, `#ins-${works.id}`],
+    fix && [t('Fix'), fix.title, `#ins-${fix.id}`],
+    a.plan && [t('Test next'), cap(a.plan.variable), '#next-test'],
+  ].filter(Boolean);
+  return html`<section class="card sum" aria-labelledby="sum-h"><h2 id="sum-h">${t('In short')}</h2>
+    <dl>${rows.map(([k, v, href]) => html`<dt>${k}</dt><dd><a href="${href}">${v}</a></dd>`)}</dl></section>`;
 }
 
 // Amount spent → impressions → link clicks → landing page views, then what visitors did.

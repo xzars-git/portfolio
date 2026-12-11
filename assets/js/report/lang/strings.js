@@ -47,6 +47,11 @@ const ROWS = [
   [`Meta field: {field}`, `Kolom Meta: {field}`, `Metaのフィールド：{field}`],
   [`More in the Theory tab: {name}.`, `Selengkapnya di tab Teori: {name}.`, `詳しくは「理論」タブの「{name}」へ。`],
 
+  // ---------- summary card ----------
+  [`In short`, `Singkatnya`, `要点`],
+  [`Result`, `Hasil`, `結果`],
+  [`{cost} each`, `{cost} per hasil`, `1件あたり{cost}`],
+
   // ---------- index ----------
   [`Open the report →`, `Buka laporan →`, `レポートを開く →`],
   [`Live numbers are unavailable right now.`, `Angka langsung sedang tidak tersedia.`, `現在ライブの数値を取得できません。`],

@@ -85,7 +85,11 @@
   // ---------- theme ----------
   const mq = matchMedia("(prefers-color-scheme: dark)"), root = document.documentElement;
   const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : mq.matches;
-  const paintTheme = () => { const d = isDark(); $("#themeBtn").textContent = d ? "☀" : "☾"; $("#themeBtn").setAttribute("aria-label", d ? "Light mode" : "Dark mode"); };
+  // SVG, not ☀/☾: in the mono font the sun glyph looks like an asterisk. Same icons as the ads report.
+  const svg = s => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${s}</svg>`;
+  const SUN = svg('<circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>');
+  const MOON = svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+  const paintTheme = () => { const d = isDark(); $("#themeBtn").innerHTML = d ? SUN : MOON; $("#themeBtn").setAttribute("aria-label", d ? "Light mode" : "Dark mode"); };
   $("#themeBtn").addEventListener("click", () => {
     const next = isDark() ? "light" : "dark";
     if ((next === "dark") === mq.matches) { delete root.dataset.theme; try { localStorage.removeItem("theme"); } catch {} }

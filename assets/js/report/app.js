@@ -5,7 +5,7 @@
 // page through localStorage. A language change re-renders the page from the data already loaded.
 import { html, label, money, dateRange, statusLabel, platformName, OBJECTIVES, LOCALES, t, lang, setLang } from './format.js';
 import { renderSetup } from './setup.js';
-import { renderResults } from './results.js';
+import { renderResults, renderSummary } from './results.js';
 import { renderEvaluation } from './evaluation.js';
 import { renderTheory } from './theory.js';
 import { renderRaw, rawTables, toCsv } from './raw.js';
@@ -63,8 +63,11 @@ function show(content) {
   app.innerHTML = String(content);
   app.removeAttribute('aria-busy');
 }
+// The Ads / Report plates name the index page. A report has its own title, so they make room for it.
+const plates = on => { document.querySelector('.brand').hidden = !on; };
 function message(title, text) {
   badge(null);
+  plates(true);
   current = null;
   show(html`<div class="card note"><h1 class="h">${title}</h1><p>${text}</p><p><a class="btn" href="/ads/">${t('See all ad reports')}</a></p></div>`);
 }
@@ -81,6 +84,7 @@ async function index(config) {
   ]);
   const items = [...metaItems, ...otherItems];
   badge(source);
+  plates(true);
   current = null;
   document.title = `${t('Ads reports')} · Arsenius Purbandono`;
   show(html`<h1 class="ptitle">${t('Ad campaigns I ran')}</h1>
@@ -102,8 +106,10 @@ async function report(entry, benchmarks, config) {
   const facts = [platformName(entry.platform), label(OBJECTIVES, data.campaign?.objective), statusLabel(data.status),
     data.period?.start && dateRange(data.period.start, data.period.end), data.totals && t('{amount} spent', { amount: money(data.totals.spend, data.currency) })];
   current = data;
+  plates(false);
   show(html`<h1 class="ptitle">${title}</h1>
     <p class="chips">${facts.filter(Boolean).map(f => html`<span class="chip">${f}</span>`)}</p>
+    ${section({ id: 'summary', render: renderSummary }, ctx)}
     <div class="tabs" role="tablist" aria-label="${t('Report sections')}">${SECTIONS.map((s, i) => html`<button type="button" role="tab"
       id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false" tabindex="-1"><span class="n">${i + 1}</span>${t(s.label)}</button>`)}</div>
     ${SECTIONS.map(s => html`<section class="panel" id="${s.id}" role="tabpanel" aria-labelledby="tab-${s.id}" hidden>${section(s, ctx)}</section>`)}`);
@@ -193,9 +199,15 @@ const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: d
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, drop: k => { try { localStorage.removeItem(k); } catch {} } };
 const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : mq.matches);
+// SVG, not ☀/☾: in the mono font the sun glyph looks like an asterisk. The button shows the theme it switches to.
+const svg = shapes => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${shapes}</svg>`;
+const ICONS = {
+  sun: svg('<circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>'),
+  moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+};
 function paintTheme() {
   const d = isDark();
-  themeBtn.textContent = d ? '☀' : '☾';
+  themeBtn.innerHTML = ICONS[d ? 'sun' : 'moon'];
   themeBtn.setAttribute('aria-label', t(d ? 'Light mode' : 'Dark mode'));
 }
 themeBtn.addEventListener('click', () => {
@@ -205,6 +217,7 @@ themeBtn.addEventListener('click', () => {
   paintTheme();
 });
 mq.addEventListener('change', paintTheme);
+paintTheme();
 
 const LANGS = ['en', 'id', 'ja'];
 const firstLang = () => [new URLSearchParams(location.search).get('lang'), store.get('lang'), (navigator.language || 'en').slice(0, 2)]
