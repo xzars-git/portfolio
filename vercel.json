@@ -17,6 +17,10 @@
     ] },
     { "source": "/assets/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
   ],
+  "redirects": [
+    { "source": "/ads-report.html", "destination": "/ads/", "permanent": true },
+    { "source": "/ads-report", "destination": "/ads/", "permanent": true }
+  ],
   "functions": {
     "api/meta.mjs": { "includeFiles": "data/campaigns.json" }
   }

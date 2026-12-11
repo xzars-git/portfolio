@@ -1,5 +1,5 @@
 {
-  "$comment": "Allowlist for the ads report: only campaigns listed here are shown publicly. To add a Meta campaign, copy an entry, give it a new key, and paste the campaign ID from Ads Manager. Setup and results come from the Meta API, so everything else here is optional context.",
+  "$comment": "Allowlist for the ads report: only campaigns listed here are shown publicly. To add a Meta campaign, copy an entry, give it a new key, and paste the campaign ID from Ads Manager. Setup and results come from the Meta API, so everything else here is optional context. Other platforms have no API: their numbers go in data/manual/<key>.json (same shape as an API report, with source \"manual\").",
   "campaigns": [
     {
       "key": "hire-me-meme-2026-12",
@@ -17,26 +17,100 @@
         "contacts": "Clicked email, LinkedIn or GitHub"
       },
       "successCriteria": [
-        { "metric": "linkCtr", "op": ">=", "benchmark": "OUTCOME_TRAFFIC.ctr", "setBeforeLaunch": false },
-        { "metric": "spend", "op": "<=", "value": 50000, "setBeforeLaunch": true, "note": "Prepaid balance: ads pause at Rp0." },
-        { "metric": "contacts", "op": ">=", "value": 1, "setBeforeLaunch": false }
+        {
+          "metric": "linkCtr",
+          "op": ">=",
+          "benchmark": "OUTCOME_TRAFFIC.ctr",
+          "setBeforeLaunch": false
+        },
+        {
+          "metric": "spend",
+          "op": "<=",
+          "value": 50000,
+          "setBeforeLaunch": true,
+          "note": "Prepaid balance: ads pause at Rp0."
+        },
+        {
+          "metric": "contacts",
+          "op": ">=",
+          "value": 1,
+          "setBeforeLaunch": false
+        }
       ],
       "decisions": [
-        { "decision": "Objective: Traffic, optimised for landing page views", "why": "No conversion history yet, and a landing page view only counts people whose page actually loaded." },
-        { "decision": "Malaysia + Singapore, age 25 and over, recruiter and HR job titles", "why": "The job markets I am applying to, and the people who hire." },
-        { "decision": "Manual placements on Facebook, Instagram, WhatsApp and Threads; Audience Network off", "why": "Stay inside Meta's own apps and avoid low-quality traffic from partner apps." },
-        { "decision": "Rp25,000 per day, paid from a Rp50,000 prepaid balance", "why": "A lifetime budget needed at least Rp300,000. A prepaid balance is a hard stop: ads pause at Rp0." },
-        { "decision": "One image in three ratios (1:1, 9:16, 1.91:1) instead of a 3-card carousel", "why": "One clear message, and each placement gets a crop made for it." },
-        { "decision": "Enhancements that change the image or text turned off; Meta AI image generation declined", "why": "Keep my real face and exact words. Authenticity matters in a hiring ad." },
-        { "decision": "Meta Pixel events (PageView, ViewContent, Contact, Lead) and UTM tags on the link", "why": "Measure what recruiters do after the click, and tell ad visits apart from other traffic." }
+        {
+          "decision": "Objective: Traffic, optimised for landing page views",
+          "why": "No conversion history yet, and a landing page view only counts people whose page actually loaded."
+        },
+        {
+          "decision": "Malaysia + Singapore, age 25 and over, recruiter and HR job titles",
+          "why": "The job markets I am applying to, and the people who hire."
+        },
+        {
+          "decision": "Manual placements on Facebook, Instagram, WhatsApp and Threads; Audience Network off",
+          "why": "Stay inside Meta's own apps and avoid low-quality traffic from partner apps."
+        },
+        {
+          "decision": "Rp25,000 per day, paid from a Rp50,000 prepaid balance",
+          "why": "A lifetime budget needed at least Rp300,000. A prepaid balance is a hard stop: ads pause at Rp0."
+        },
+        {
+          "decision": "One image in three ratios (1:1, 9:16, 1.91:1) instead of a 3-card carousel",
+          "why": "One clear message, and each placement gets a crop made for it."
+        },
+        {
+          "decision": "Enhancements that change the image or text turned off; Meta AI image generation declined",
+          "why": "Keep my real face and exact words. Authenticity matters in a hiring ad."
+        },
+        {
+          "decision": "Meta Pixel events (PageView, ViewContent, Contact, Lead) and UTM tags on the link",
+          "why": "Measure what recruiters do after the click, and tell ad visits apart from other traffic."
+        }
       ],
       "creativeFallback": [
-        { "src": "assets/img/ads/hire-me-meme-2026-12/feed-1x1.webp", "ratio": "1:1", "label": "Feed" },
-        { "src": "assets/img/ads/hire-me-meme-2026-12/story-9x16.webp", "ratio": "9:16", "label": "Stories and Reels" },
-        { "src": "assets/img/ads/hire-me-meme-2026-12/landscape-1.91x1.webp", "ratio": "1.91:1", "label": "Landscape" }
+        {
+          "src": "assets/img/ads/hire-me-meme-2026-12/feed-1x1.webp",
+          "ratio": "1:1",
+          "label": "Feed"
+        },
+        {
+          "src": "assets/img/ads/hire-me-meme-2026-12/story-9x16.webp",
+          "ratio": "9:16",
+          "label": "Stories and Reels"
+        },
+        {
+          "src": "assets/img/ads/hire-me-meme-2026-12/landscape-1.91x1.webp",
+          "ratio": "1.91:1",
+          "label": "Landscape"
+        }
       ],
       "notes": [
         "I planned to run it on 9 Dec only. An edit to end it that day didn't save, so it kept running. The Rp50,000 prepaid balance stayed the hard stop."
+      ],
+      "compareWith": [
+        "tiktok-promote-2026-12"
+      ]
+    },
+    {
+      "key": "tiktok-promote-2026-12",
+      "platform": "tiktok",
+      "title": "The same hire-me message on TikTok Promote",
+      "goal": "Show the same message to people in Malaysia and Singapore on TikTok, and compare it with the Meta ad.",
+      "targetMarkets": [
+        "MY",
+        "SG"
+      ],
+      "decisions": [
+        {
+          "decision": "TikTok Promote with Rp20,000, instead of TikTok Ads Manager",
+          "why": "TikTok Ads Manager needed at least Rp200,000."
+        }
+      ],
+      "notes": [
+        "It ran for 12 hours on 9 Dec 2026. TikTok Promote has no API, so these numbers were copied by hand from its screens."
+      ],
+      "compareWith": [
+        "hire-me-meme-2026-12"
       ]
     }
   ]

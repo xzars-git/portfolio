@@ -35,7 +35,7 @@ One report system that:
 | Arsenius | Add a campaign in 2 minutes, reuse it in interviews |
 
 ## 4. Information architecture
-- `/ads/` → **campaign index** (cards: name, platform, status, spend, headline result). The old `/ads-report.html` redirects here in phase 6.
+- `/ads/` → **campaign index** (cards: name, platform, status, spend, headline result). The old `/ads-report.html` redirects here (308, since phase 6).
 - `/ads/?c=<campaignKey>#<tab>` → the report, with sticky tabs: **1 Setup · 2 Results · 3 Evaluation · 4 Theory · 5 Raw data**.
 - `#<any id>` (an insight `#ins-<id>`, a theory card `#theory-t1`, `#next-test`) opens the tab that holds it and scrolls to it.
 - Floating LIVE button and footer link (already live) → index.
@@ -116,7 +116,7 @@ One report system that:
 ```
 
 ### Manual campaigns
-`data/manual/<key>.json` uses the same normalized format as the API output, with `"source": "manual"` and a `screenshots[]` list.
+`data/manual/<key>.json` uses the same normalized format as the API output, with `"source": "manual"`, and holds only what the platform's screens showed (no screenshots are published: they can show payment details). The entry in `campaigns.json` adds `targetMarkets`. Every tab renders from it: Results shows the platform's own counts, Raw data drops the Meta-only tables, Theory hides the Meta benchmarks, and the badge says ENTERED BY HAND.
 
 ### `data/benchmarks.json`
 Values per objective, each with `value`, `source`, `url`, `year`, `region` and `note`.
@@ -165,7 +165,7 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 | Advantage+ audience | share of impressions outside the suggested ages ("fix" at 20% or more). Notes that results can't be split by job title. | — |
 | Odd rows | LPV above link clicks in a breakdown or daily row → explain, cap the rate at 100% | — |
 | Activation | traffic, leads or sales objective: a short test can't show brand effects | T9 |
-| Market mismatch (manual) | delivered countries ∉ targets. Phase 6, with the TikTok entry. | — |
+| Market mismatch | no delivery at all in the target countries (`targetMarkets` or the ad set's location). Measured in impressions, or in the campaign's own result when there are none (TikTok Promote shows views). Built in phase 6. | — |
 | Next test | the worst "below" step, else the first step with 0 results, else the least certain step → one change + sample size + cost. The old "funnel break" rule is folded into this. | T8 |
 
 **Tests:** `scripts/report.test.mjs` runs fixtures for (a) this campaign, (b) a weak campaign, (c) a leads campaign, and (d) an API error fallback.
@@ -207,5 +207,5 @@ Values per objective, each with `value`, `source`, `url`, `year`, `region` and `
 - **API use:** see §7. Allowlisted campaigns only; exact URLs so the CDN cache can't be bypassed; one jittered retry for transient errors only; a cooldown after a rate limit, or earlier when Meta's usage headers reach 90%; `fbtrace_id` in logs; `appsecret_proof` when `META_APP_SECRET` is set.
 - **Headers (`vercel.json`):** every route gets `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` and a `Permissions-Policy`. `/ads/` gets a CSP: scripts only from the site, plus the inline theme script by its sha256 hash. Styles allow `'unsafe-inline'`, because chart widths are data-driven `style` attributes; the values are escaped numbers, and scripts stay strict. The CSP was shipped as Report-Only first, checked on production, then enforced. `/api/` gets `default-src 'none'`. The main portfolio page has no CSP yet: it loads the Meta Pixel and inline scripts, so that is its own task.
 - **Guards in the tests:** the CSP hash must match every inline script in `ads/index.html`; no inline event handlers; no Meta token, `act_` ID or `account_id` in any public file (snapshots are committed by hand).
-- **CI:** GitHub Actions runs the three test scripts on Node 22 for every push and pull request, with actions pinned to commit SHAs and a read-only token.
+- **CI:** GitHub Actions runs both test scripts on Node 22 for every push and pull request, with actions pinned to commit SHAs and a read-only token.
 - **Not done, on purpose:** per-IP rate limiting in code (the CDN cache and the cooldown already cap Meta calls; a Vercel WAF rule is the right tool if abuse shows up).

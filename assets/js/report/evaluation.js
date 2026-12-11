@@ -1,6 +1,6 @@
 // Section 3, Evaluation: what to keep, what to fix, and the one test to run next, with how big it needs to be.
-import { html, num, money, kv } from './format.js';
-import { analysis, leverText, rate, cap } from './rules.js';
+import { html, num, pct, money, kv, platformName, countryName, METRICS } from './format.js';
+import { analysis, leverText, rate, cap, resultKey, targetsOf } from './rules.js';
 import { theoryChip } from './theory.js';
 import { statusChip, insightCard } from './results.js';
 
@@ -16,10 +16,39 @@ export function renderEvaluation(ctx) {
   const pick = level => a.insights.filter(i => i.level === level && i.next);
   return html`<div class="cols3">${column('keep', '✓', 'Keep', pick('works'))}${column('fix', '✕', 'Fix', pick('fix'))}
       <article class="card ev test"><h3><span aria-hidden="true">→</span> Test next</h3>${p
-        ? html`<p><b>${cap(p.variable)}.</b></p><p>${p.hypothesis}</p>` : html`<p class="mut">Not enough data to pick a test yet.</p>`}</article></div>
+        ? html`<p><b>${cap(p.variable)}.</b></p><p>${p.hypothesis}</p>`
+        : html`<p class="mut">${a.levers.length ? 'Not enough data to pick a test yet.' : 'There are no funnel steps to test here, so the fixes come first.'}</p>`}</article></div>
     ${p ? nextTest(p, r, e) : ''}
     ${pick('note').length ? html`<h3 class="h">Also worth doing</h3><div class="card"><ul class="list">${pick('note').map(item)}</ul></div>` : ''}
-    ${a.insights.filter(i => i.section === 'evaluation').map(insightCard)}`;
+    ${a.insights.filter(i => i.section === 'evaluation').map(insightCard)}
+    ${compare(ctx)}`;
+}
+
+// The same message on other platforms (compareWith in campaigns.json). The goals and units differ, so the table puts
+// money, the main result and where each ad ran side by side, without naming a winner.
+function compare(ctx) {
+  const all = [{ entry: ctx.entry || {}, report: ctx.report }, ...(ctx.compare || [])].filter(c => c.report?.totals);
+  if (all.length < 2) return '';
+  const cols = all.map(({ entry: e, report: r }) => {
+    const t = r.totals, k = resultKey(r), rows = r.breakdowns?.country || [];
+    const m = rows.some(x => x.impressions > 0) ? 'impressions' : k, total = rows.reduce((n, x) => n + (x[m] || 0), 0);
+    const where = rows.filter(x => x[m] > 0).sort((x, y) => y[m] - x[m]).map(x => `${countryName(x.dims.country)} ${pct(x[m] / total * 100, 1)}`);
+    const targets = targetsOf(r, e);
+    return { e, name: `${platformName(e.platform)}${r === ctx.report ? ' (this report)' : ''}`, cells: [
+      money(t.spend, r.currency),
+      `${num(t[k])} ${METRICS[k].label.toLowerCase()}`,
+      t[k] > 0 ? money(t.spend / t[k], r.currency) : '—',
+      where.length ? `${where.join(', ')} of ${METRICS[m].label.toLowerCase()}` : '—',
+      targets.length ? targets.map(countryName).join(', ') : '—',
+    ] };
+  });
+  const rows = ['Spent', 'Main result', 'Cost per result', 'Delivered in', 'Target market'];
+  return html`<h3 class="h">Compared with other platforms</h3><div class="card">
+    <div class="tbl" tabindex="0" role="region" aria-label="Compared with other platforms"><table class="cmp">
+      <thead><tr><td></td>${cols.map(c => html`<th scope="col">${c.e === ctx.entry ? c.name : html`<a href="?c=${c.e.key}">${c.name}</a>`}</th>`)}</tr></thead>
+      <tbody>${rows.map((label, i) => html`<tr><th scope="row">${label}</th>${cols.map(c => html`<td class="w">${c.cells[i]}</td>`)}</tr>`)}</tbody>
+    </table></div>
+    <p class="ks">Each ad was optimised for a different result, so the costs are not directly comparable. Where it ran, and what people did next, tell you more.</p></div>`;
 }
 
 function nextTest(p, r, e) {

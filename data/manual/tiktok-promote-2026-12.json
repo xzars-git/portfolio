@@ -1,0 +1,18 @@
+{
+  "$comment": "TikTok Promote has no API, so these numbers were copied by hand from its screens. Same shape as an /api/meta report, with source \"manual\". Only fields TikTok showed are filled in.",
+  "key": "tiktok-promote-2026-12",
+  "source": "manual",
+  "platform": "tiktok",
+  "currency": "IDR",
+  "status": "ended",
+  "period": { "start": "2026-12-09", "end": "2026-12-09" },
+  "campaign": {
+    "name": "TikTok Promote: hire me",
+    "objective": "VIDEO_VIEWS",
+    "start": "2026-12-09",
+    "end": "2026-12-09",
+    "budget": { "type": "lifetime", "amount": 20000 }
+  },
+  "totals": { "spend": 20000, "videoViews": 6025, "profileViews": 46, "likes": 37, "follows": 0 },
+  "breakdowns": { "country": [{ "dims": { "country": "ID" }, "videoViews": 6025, "spend": 20000 }] }
+}

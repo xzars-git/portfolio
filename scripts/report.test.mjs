@@ -1,6 +1,6 @@
 // node scripts/report.test.mjs — the report page's helpers and sections, rendered from the saved snapshot.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { html, esc, when, dateRange, duration, money, pct, placementName, imageSources } from '../assets/js/report/format.js';
 import { renderSetup } from '../assets/js/report/setup.js';
 import { renderRaw, rawTables, toCsv } from '../assets/js/report/raw.js';
@@ -17,6 +17,8 @@ const entry = config.campaigns.find(c => c.key === 'hire-me-meme-2026-12');
 const snap = json(`data/snapshots/${entry.key}.json`);
 // The first snapshot, frozen, so refreshing data/snapshots doesn't change what the rule tests expect.
 const fixture = json(`scripts/fixtures/${entry.key}.json`);
+const tiktokEntry = config.campaigns.find(c => c.key === 'tiktok-promote-2026-12');
+const tiktok = json(`data/manual/${tiktokEntry.key}.json`);
 const base = { ...fixture, breakdowns: null, attribution: null, adsets: [{ ...fixture.adsets[0], learningStage: null }] };
 
 let failed = 0;
@@ -234,9 +236,10 @@ function unmarked(page) {
 
 test('glossary: every technical term is marked, and every mark has a definition', () => {
   for (const [k, t] of Object.entries(TERMS)) assert.ok(t.term && t.plain && t.re instanceof RegExp, `incomplete term: ${k}`);
-  const cases = [[snap, entry], [weak, entry], [leads, leadsEntry], [{ ...base, totals: null }, entry]];
-  const pages = cases.flatMap(([report, e]) => {
-    const ctx = { report, entry: e, benchmarks, apiError: 'token_expired' };
+  const cases = [[snap, entry, [{ entry: tiktokEntry, report: tiktok }]], [weak, entry], [leads, leadsEntry], [{ ...base, totals: null }, entry],
+    [tiktok, tiktokEntry, [{ entry, report: snap }]]];
+  const pages = cases.flatMap(([report, e, compare]) => {
+    const ctx = { report, entry: e, benchmarks, apiError: 'token_expired', compare };
     return [renderSetup, renderResults, renderEvaluation, renderTheory, renderRaw].map(f => String(annotateHtml(f(ctx))));
   });
   const misses = [...new Set(pages.flatMap(unmarked))];
@@ -278,6 +281,32 @@ test('theory: every card has sources, and insights and cards link to each other'
   for (const t of Object.values(TERMS)) if (t.theory) assert.ok(THEORIES[t.theory], `glossary points to a missing theory: ${t.theory}`);
 });
 
+test('manual TikTok report: every tab renders from the hand-entered numbers only', () => {
+  const ctx = { report: tiktok, entry: tiktokEntry, benchmarks, compare: [{ entry, report: snap }] };
+  const tabs = [renderSetup, renderResults, renderEvaluation, renderTheory, renderRaw].map(f => String(f(ctx)));
+  tabs.forEach(clean);
+  const a = analyse(ctx);
+  assert.equal(a.goal, 'videoViews');
+  assert.deepEqual([a.levers, a.plan], [[], null]);
+  assert.deepEqual(a.kpis.map(k => [k.label, k.value]),
+    [['Video views', '6,025'], ['Amount spent', 'Rp20,000'], ['Profile views', '46'], ['Likes', '37'], ['New followers', '0']]);
+  assert.deepEqual(a.insights.map(i => [i.id, i.level]), [['countries', 'fix']]);
+  has(words(a), ['The ad ran outside the target market', 'All 6,025 video views were in Indonesia. The target was Malaysia and Singapore.']);
+  const s = tabs.join('');
+  has(s, ['The result TikTok optimised for', 'Rp20,000 in total', 'TikTok Ads Manager needed at least Rp200,000', 'Compared with other platforms',
+    'TikTok (this report)', 'href="?c=hire-me-meme-2026-12"', 'Indonesia 100% of video views', 'Entered by hand from the TikTok screens', 'New followers']);
+  for (const no of ["Meta didn't return", 'Meta field', 'Special ad category', 'Set on each ad set', "from Meta's actions list", '<h3 class="h">Benchmarks</h3>',
+    'How the result was made', 'Where and who'])
+    assert.ok(!s.includes(no), `Meta-only text on the TikTok report: ${no}`);
+});
+
+test('the Meta report compares itself with the TikTok entry', () => {
+  const s = String(renderEvaluation({ report: snap, entry, benchmarks, compare: [{ entry: tiktokEntry, report: tiktok }] }));
+  has(s, ['Compared with other platforms', 'Meta (this report)', 'href="?c=tiktok-promote-2026-12"', 'Rp20,000', 'Malaysia, Singapore']);
+  assert.match(s, /Malaysia \d+(\.\d)?%, Singapore \d+(\.\d)?% of impressions/, 'delivery shares, largest first');
+  assert.ok(!String(renderEvaluation({ report: snap, entry, benchmarks })).includes('Compared with'), 'no table without a campaign to compare');
+});
+
 test('rules: no results yet', () => {
   const a = analyse({ report: { ...base, totals: null }, entry, benchmarks });
   assert.deepEqual([a.kpis, a.insights, a.plan], [[], [], null]);
@@ -289,6 +318,16 @@ test('page shell: every report module is preloaded, so the imports don\'t load o
   const modules = readdirSync(new URL('../assets/js/report/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'app.js').sort();
   assert.deepEqual(preloaded, modules);
   assert.match(page, /<noscript>/);
+});
+
+test('the old one-campaign page redirects to /ads/, and the portfolio links there', () => {
+  const vc = json('vercel.json');
+  for (const source of ['/ads-report.html', '/ads-report'])
+    assert.deepEqual(vc.redirects.find(r => r.source === source), { source, destination: '/ads/', permanent: true });
+  for (const f of ['ads-report.html', 'assets/js/ads-insights.js', 'data/ads-snapshot.json'])
+    assert.ok(!existsSync(new URL(`../${f}`, import.meta.url)), `${f} should be gone`);
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(!home.includes('ads-report') && home.includes('href="ads/"'));
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

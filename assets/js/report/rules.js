@@ -1,6 +1,6 @@
 // The rule engine: turns a report into headline cards, funnel rates, insights and the next test to run.
 // Pure functions with no DOM, so the page and scripts/report.test.mjs run the same code.
-import { num, pct, money, benchValue, METRICS, placementName, countryName, genderName, ageName, when } from './format.js';
+import { num, pct, money, benchValue, METRICS, placementName, platformName, countryName, genderName, ageName, when } from './format.js';
 
 export const UNITS = { impressions: 'impressions', linkClicks: 'link clicks', lpv: 'visitors' };
 
@@ -31,7 +31,7 @@ export const range = ci => `${num(ci.low, 1)}–${pct(ci.high, 1)}`;
 // The count each optimisation goal is judged on.
 const GOAL_RESULT = { LANDING_PAGE_VIEWS: 'lpv', LINK_CLICKS: 'linkClicks', OFFSITE_CONVERSIONS: 'leads', LEAD_GENERATION: 'leads',
   QUALITY_LEAD: 'leads', IMPRESSIONS: 'impressions', REACH: 'reach' };
-const OBJECTIVE_RESULT = { OUTCOME_TRAFFIC: 'lpv', OUTCOME_LEADS: 'leads', OUTCOME_AWARENESS: 'reach' };
+const OBJECTIVE_RESULT = { OUTCOME_TRAFFIC: 'lpv', OUTCOME_LEADS: 'leads', OUTCOME_AWARENESS: 'reach', VIDEO_VIEWS: 'videoViews' };
 export const resultKey = r => GOAL_RESULT[r.adsets?.[0]?.optimizationGoal] || OBJECTIVE_RESULT[r.campaign?.objective] || 'linkClicks';
 
 // above/below: even the far end of the likely range beats/misses the benchmark. within: the likely range
@@ -54,7 +54,7 @@ export function levers(r, e = {}, bm = {}) {
     ...(base === 'lpv' ? [['lpvRate', 'Landing page view rate', 'lpv', 'linkClicks', bm.ALL?.lpvRate]] : []),
     ...Object.keys(ACTION_RATES).filter(k => e.pixelEvents?.[k] || t[k] > 0)
       .map(k => [`${k}Rate`, ACTION_RATES[k], k, base, k === 'leads' ? bm.ALL?.landingPageConversion : null]),
-  ].filter(([, , , from]) => t[from] > 0).map(([key, label, to, from, bench]) => {
+  ].filter(([, , to, from]) => t[from] > 0 && t[to] != null).map(([key, label, to, from, bench]) => {
     const x = t[to] || 0, n = t[from], ci = wilson(x, n);
     return { key, label, to, from, x, n, rate: Math.min(x, n) / n * 100, ci, bench: bench || null, status: status(ci, bench) };
   });
@@ -72,21 +72,23 @@ export function leverText(l, e = {}) {
 
 // ---------- headline cards ----------
 const KPIS = { OUTCOME_TRAFFIC: ['result', 'spend', 'linkCtr', 'lpvRate', 'leadsRate', 'contactsRate'],
-  OUTCOME_LEADS: ['result', 'spend', 'leadsRate', 'linkCtr', 'lpvRate', 'contactsRate'] };
+  OUTCOME_LEADS: ['result', 'spend', 'leadsRate', 'linkCtr', 'lpvRate', 'contactsRate'],
+  VIDEO_VIEWS: ['result', 'spend', 'profileViews', 'likes', 'follows'] };
 
 function kpis(r, e, L, goal) {
   const t = r.totals, cur = r.currency;
   const cards = {
     result: { label: METRICS[goal].label, value: num(t[goal]), main: true,
-      sub: `${t[goal] ? `${money(per(t.spend, t[goal]), cur)} each. ` : ''}The result Meta optimised for.` },
+      sub: `${t[goal] ? `${money(per(t.spend, t[goal]), cur)} each. ` : ''}The result ${platformName(r.platform || e.platform || 'meta')} optimised for.` },
     spend: { label: 'Amount spent', value: money(t.spend, cur), meter: e.budgetCap ? Math.min(100, t.spend / e.budgetCap * 100) : null,
       sub: e.budgetCap ? `${pct(t.spend / e.budgetCap * 100, 0)} of the ${money(e.budgetCap, cur)} cap` : null },
-    reach: { label: 'People reached', value: num(t.reach), sub: t.frequency ? `Each saw it ${num(t.frequency, 1)} times on average` : null },
+    reach: t.reach != null && { label: 'People reached', value: num(t.reach), sub: t.frequency ? `Each saw it ${num(t.frequency, 1)} times on average` : null },
   };
   return (KPIS[r.campaign?.objective] || ['result', 'spend', 'linkCtr', 'reach']).map(k => {
     if (cards[k]) return cards[k];
     const l = L.find(x => x.key === k);
-    return l && { label: l.label, value: rate(l.rate), lever: l, sub: leverText(l, e) };
+    if (l) return { label: l.label, value: rate(l.rate), lever: l, sub: leverText(l, e) };
+    return t[k] != null && METRICS[k] && { label: METRICS[k].label, value: num(t[k]) };
   }).filter(Boolean);
 }
 
@@ -142,9 +144,20 @@ function contactGap({ t, e }) {
     "Repeat the ad's promise at the top of the page, with one clear contact button next to it.", ['lpv', 'leads', 'contacts'], ['T7']);
 }
 
-function countries({ r }) {
-  const rows = r.breakdowns?.country, targets = [...new Set((r.adsets || []).flatMap(a => a.targeting?.countries || []))];
-  if (!rows?.length || targets.length < 2) return null;
+// The countries the campaign was meant for: the plan in campaigns.json, plus the ad sets' location targeting.
+export const targetsOf = (r, e = {}) => [...new Set([...(e.targetMarkets || []), ...(r.adsets || []).flatMap(a => a.targeting?.countries || [])])];
+const names = codes => codes.map(countryName).join(' and ');
+
+function countries({ r, e, goal }) {
+  const rows = r.breakdowns?.country, targets = targetsOf(r, e);
+  if (!rows?.length || !targets.length) return null;
+  // Without impressions (TikTok Promote only shows views), measure delivery in the campaign's own result.
+  const k = rows.some(x => x.impressions > 0) ? 'impressions' : goal, total = sum(rows, k);
+  const delivered = rows.filter(x => x[k] > 0).map(x => x.dims.country);
+  if (total > 0 && !delivered.some(c => targets.includes(c))) return insight('countries', 'fix', 'The ad ran outside the target market',
+    `All ${num(total)} ${METRICS[k].label.toLowerCase()} were in ${names(delivered)}. The target was ${names(targets)}.`,
+    'Results outside the target market are not results, however cheap. Check where the ad is delivered before comparing costs.', [k]);
+  if (targets.length < 2) return null;
   const top = biggest(rows, 'impressions'), share = per(top.impressions, sum(rows, 'impressions')) * 100;
   if (!(share >= 80)) return null;
   const name = countryName(top.dims.country);

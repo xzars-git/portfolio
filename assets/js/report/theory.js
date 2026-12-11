@@ -16,6 +16,7 @@ export const THEORIES = {
     idea: 'An ad moves people through four steps: it wins Attention, then Interest, then Desire, and then asks for one Action. The model is commonly credited to E. St. Elmo Lewis, but a 2024 study found little evidence for that and credits Frank Dukesmith and Arthur F. Sheldon.',
     use: 'Impressions stand for attention, link clicks for interest, landing page views for desire, and leads or contacts for action.',
     live: ({ report: r, entry: e = {} }) => {
+      if (r.totals.impressions == null || r.totals.linkClicks == null) return null;
       const t = r.totals, act = ['leads', 'contacts'].filter(k => e.pixelEvents?.[k] || t[k] > 0).map(k => `${num(t[k] || 0)} ${actionName(k, e)}`);
       return `Attention: ${num(t.impressions)} impressions. Interest: ${num(t.linkClicks)} link clicks. Desire: ${num(t.lpv || 0)} landing page views.${
         act.length ? ` Action: ${act.join('; ')}.` : ''}`;
@@ -91,7 +92,8 @@ function card(id, t, ctx, a) {
 
 export function renderTheory(ctx) {
   const a = analysis(ctx), bm = ctx.benchmarks || {};
-  const used = [...Object.values(bm[ctx.report.campaign?.objective] || {}), ...Object.values(bm.ALL || {})].filter(b => b?.source);
+  // The benchmarks only apply to the funnel rates, so a report without them (TikTok Promote) shows none.
+  const used = a.levers.length ? [...Object.values(bm[ctx.report.campaign?.objective] || {}), ...Object.values(bm.ALL || {})].filter(b => b?.source) : [];
   const latest = Object.values(THEORIES).flatMap(t => t.sources.map(s => s.checked)).filter(Boolean).sort().pop();
   return html`<p class="sub">The ideas behind the insights. "Primary" means the author or the platform itself; "Summary" means someone else's write-up.
       Sources were last checked against the original pages on ${day(latest)}.</p>

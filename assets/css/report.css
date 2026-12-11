@@ -107,6 +107,8 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:7px 12px;text-align:left;vertical-align:top;border-bottom:2px solid var(--dot)}
 td{white-space:nowrap}
 td.w{white-space:normal;min-width:150px}
+.cmp td.w{min-width:0} /* two platforms side by side still fit a phone */
+.cmp th{padding-left:0}
 td code{overflow-wrap:normal}
 th{font:700 11px var(--mono);text-transform:uppercase}
 th small{display:block;font-weight:400;text-transform:none;color:var(--mut)}
@@ -191,7 +193,7 @@ a.chip:hover,a.chip:focus-visible{background:var(--y);color:#111;border-color:#1
 .kv+.ks{margin-top:14px}
 
 /* glossary: marked terms and their shared popover */
-.term{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:0;padding:0;margin:0;cursor:help;
+.term{font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;text-transform:inherit;background:none;border:0;padding:0;margin:0;cursor:help;
   text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.2em}
 .term:hover{text-decoration-style:solid}
 #term-tip{position:absolute;z-index:30;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:12px 14px;background:var(--card);

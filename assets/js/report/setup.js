@@ -50,11 +50,11 @@ function campaign(r, e) {
     ['Objective', label(OBJECTIVES, c.objective)],
     ['Status', statusLabel(r.status)],
     ['Schedule', c.start ? html`${schedule(c.start, c.end)}${dur ? html` <span class="mut">(${dur})</span>` : ''}` : null],
-    ['Campaign budget', c.budget ? budgetText(c.budget, r.currency) : 'Set on each ad set'],
+    ['Campaign budget', c.budget ? budgetText(c.budget, r.currency) : r.adsets?.length ? 'Set on each ad set' : null],
     ['My spending cap', e.budgetCap ? money(e.budgetCap, r.currency) : null],
     ['Results counted with', r.attribution?.setting
       ? html`${r.attribution.label || r.attribution.setting} <code>${r.attribution.setting}</code>` : null],
-    ['Special ad category', c.specialAdCategories?.length ? c.specialAdCategories.map(sentence).join(', ') : 'None'],
+    ['Special ad category', c.specialAdCategories ? c.specialAdCategories.map(sentence).join(', ') || 'None' : null],
   ])}</div>`;
 }
 

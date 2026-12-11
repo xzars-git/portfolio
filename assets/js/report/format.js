@@ -148,6 +148,11 @@ export const METRICS = {
   viewContent: { label: 'Content views', field: 'actions: view_content', kind: 'int' },
   leads: { label: 'Leads', field: 'actions: lead', kind: 'int' },
   contacts: { label: 'Contacts', field: 'actions: contact', kind: 'int' },
+  // Platforms without an API (data/manual/): no API field.
+  videoViews: { label: 'Video views', kind: 'int' },
+  profileViews: { label: 'Profile views', kind: 'int' },
+  likes: { label: 'Likes', kind: 'int' },
+  follows: { label: 'New followers', kind: 'int' },
 };
 export const PIXEL_EVENTS = { viewContent: 'ViewContent', leads: 'Lead', contacts: 'Contact' };
 

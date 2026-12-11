@@ -2,7 +2,7 @@
 import { html, num, money, dateRange, statusLabel, platformName } from './format.js';
 
 const HEADLINE = { OUTCOME_TRAFFIC: ['lpv', 'landing page views'], OUTCOME_LEADS: ['leads', 'leads'],
-  OUTCOME_AWARENESS: ['reach', 'people reached'], OUTCOME_ENGAGEMENT: ['clicks', 'clicks'] };
+  OUTCOME_AWARENESS: ['reach', 'people reached'], OUTCOME_ENGAGEMENT: ['clicks', 'clicks'], VIDEO_VIEWS: ['videoViews', 'video views'] };
 
 // The list API's item shape, built from a saved report when the API is unavailable.
 export const summaryOf = r => ({ key: r.key, name: r.campaign?.name, objective: r.campaign?.objective, status: r.status,

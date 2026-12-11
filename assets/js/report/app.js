@@ -1,5 +1,6 @@
 // The ads report page (/ads/): the campaign index, or one campaign's report in tabs (/ads/?c=<key>#<tab>).
-// Numbers come from /api/meta, or from the saved snapshot in /data/snapshots/ when the API is unavailable (always, locally).
+// Meta numbers come from /api/meta, or from the saved snapshot in /data/snapshots/ when the API is unavailable (always, locally).
+// Platforms without an API (TikTok Promote) are entered by hand in /data/manual/.
 import { html, label, money, dateRange, statusLabel, platformName, OBJECTIVES } from './format.js';
 import { renderSetup } from './setup.js';
 import { renderResults } from './results.js';
@@ -32,12 +33,21 @@ const snapshot = key => getJSON(`/data/snapshots/${key}.json`).then(r => {
   if (Date.parse(r.campaign?.end) < Date.now()) r.status = 'ended';
   return r;
 });
+// One campaign's report, from wherever its numbers live. apiError says why a Meta report fell back to its snapshot.
+async function load(entry) {
+  if (entry.platform !== 'meta') return { data: await getJSON(`/data/manual/${entry.key}.json`), apiError: null };
+  try {
+    return { data: await getJSON(`/api/meta?c=${entry.key}`), apiError: null };
+  } catch (err) {
+    return { data: await snapshot(entry.key), apiError: err.name === 'TimeoutError' ? 'timeout' : err.message };
+  }
+}
 
 function badge(source, at) {
   const b = document.getElementById('src');
   b.hidden = !source;
   b.className = `badge${source === 'live' ? '' : ' snap'}`;
-  b.textContent = source === 'live' ? '● LIVE · Meta API'
+  b.textContent = source === 'live' ? '● LIVE · Meta API' : source === 'manual' ? 'ENTERED BY HAND · no API'
     : `SNAPSHOT${at ? ` · ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`;
 }
 function show(content) {
@@ -50,13 +60,16 @@ function message(title, text) {
 }
 
 async function index(config) {
-  let items, source = 'live';
-  try {
-    items = (await getJSON('/api/meta?list')).campaigns;
-  } catch {
-    source = 'snapshot';
-    items = await Promise.all(config.campaigns.map(e => snapshot(e.key).then(summaryOf, () => null)));
-  }
+  const meta = config.campaigns.filter(e => e.platform === 'meta'), other = config.campaigns.filter(e => e.platform !== 'meta');
+  let source = 'live';
+  const [metaItems, otherItems] = await Promise.all([
+    getJSON('/api/meta?list').then(d => d.campaigns, () => {
+      source = 'snapshot';
+      return Promise.all(meta.map(e => snapshot(e.key).then(summaryOf, () => null)));
+    }),
+    Promise.all(other.map(e => getJSON(`/data/manual/${e.key}.json`).then(summaryOf, () => null))),
+  ]);
+  const items = [...metaItems, ...otherItems];
   badge(source);
   show(html`<h1 class="ptitle">Ad campaigns I ran</h1>
     <p class="sub">Real campaigns, paid with my own money. Each report shows the setup, the decisions behind it
@@ -64,20 +77,17 @@ async function index(config) {
     ${renderIndex(config.campaigns, items)}`);
 }
 
-async function report(entry, benchmarks) {
-  let data, apiError = null;
-  try {
-    data = await getJSON(`/api/meta?c=${entry.key}`);
-  } catch (err) {
-    apiError = err.name === 'TimeoutError' ? 'timeout' : err.message;
-    try { data = await snapshot(entry.key); } catch {
-      return message('Report unavailable', 'Neither the live data nor the saved copy could be loaded. Please try again later.');
-    }
-  }
+async function report(entry, benchmarks, config) {
+  // Campaigns to compare with load at the same time. One that fails to load is left out of the comparison.
+  const others = (entry.compareWith || []).map(k => config.campaigns.find(c => c.key === k)).filter(Boolean);
+  const [main, compare] = await Promise.all([load(entry).catch(() => null),
+    Promise.all(others.map(e => load(e).then(x => ({ entry: e, report: x.data }), () => null)))]);
+  if (!main) return message('Report unavailable', 'Neither the live data nor the saved copy could be loaded. Please try again later.');
+  const { data, apiError } = main;
   const title = entry.title || data.campaign?.name || entry.key;
   document.title = `${title} · Ads report`;
   badge(data.source, data.fetchedAt);
-  const ctx = { report: data, entry, benchmarks, apiError };
+  const ctx = { report: data, entry, benchmarks, apiError, compare: compare.filter(Boolean) };
   const facts = [platformName(entry.platform), label(OBJECTIVES, data.campaign?.objective), statusLabel(data.status),
     data.period?.start && dateRange(data.period.start, data.period.end), data.totals && `${money(data.totals.spend, data.currency)} spent`];
   show(html`<h1 class="ptitle">${title}</h1>
@@ -177,7 +187,7 @@ try {
   const entry = key && config.campaigns.find(c => c.key === key);
   if (!key) await index(config);
   else if (!entry) message('Campaign not found', `There's no public report called "${key}".`);
-  else await report(entry, benchmarks);
+  else await report(entry, benchmarks, config);
 } catch (err) {
   console.error('ads report', err);
   message('Something went wrong', 'The report could not load. Please try again later.');

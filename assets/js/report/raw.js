@@ -2,6 +2,9 @@
 import { html, kv, fmt, num, money, local, when, dateRange, sentence, label, statusLabel, RANKINGS, METRICS, ACTIONS,
   countryName, platformName, positionName, genderName, ageName, hourName } from './format.js';
 
+// Hand-entered reports (data/manual/) only have the numbers the platform's screens showed.
+const keysIn = list => Object.keys(METRICS).filter(k => list.some(x => x[k] != null));
+
 const RESULTS = ['spend', 'impressions', 'reach', 'clicks', 'linkClicks', 'lpv', 'viewContent', 'leads', 'contacts'];
 const DAY = ['spend', 'impressions', 'reach', 'frequency', 'clicks', 'linkClicks', 'lpv', 'viewContent', 'leads', 'contacts'];
 const WHY = { token_expired: 'the access token expired', rate_limited: "Meta's rate limit was hit", not_configured: "the API isn't set up here",
@@ -9,17 +12,20 @@ const WHY = { token_expired: 'the access token expired', rate_limited: "Meta's r
 
 // Each table has columns (name, Meta field, how to show a value) and rows of raw values. The CSV uses the raw values.
 export function rawTables(r) {
-  const cur = r.currency, t = r.totals || {}, b = r.breakdowns || {};
+  const cur = r.currency, t = r.totals || {}, b = r.breakdowns || {}, manual = r.source === 'manual';
   const metrics = keys => keys.map(k => ({ label: METRICS[k].label, field: METRICS[k].field, num: true, show: v => fmt(METRICS[k].kind, v, cur) }));
-  const breakdown = (id, title, note, list, dims, keys = RESULTS) => ({
-    id, title, note, missing: list == null, columns: [...dims, ...metrics(keys)],
-    rows: (list || []).map(row => [...dims.map(d => row.dims?.[d.field] ?? null), ...keys.map(k => row[k] ?? null)]),
-  });
+  const breakdown = (id, title, note, list, dims, keys = RESULTS) => {
+    const ks = manual ? keysIn(list || []) : keys;
+    return { id, title, note, missing: list == null, columns: [...dims, ...metrics(ks)],
+      rows: (list || []).map(row => [...dims.map(d => row.dims?.[d.field] ?? null), ...ks.map(k => row[k] ?? null)]) };
+  };
   const bySpend = list => list && [...list].sort((x, y) => (y.spend || 0) - (x.spend || 0));
   return [
-    { id: 'totals', title: 'Totals', note: 'Every total Meta returned for the whole campaign.', missing: !r.totals,
-      columns: [{ label: 'Metric', wrap: true }, { label: 'Meta field', code: true }, { label: 'Value', num: true, show: (v, row) => fmt(row[3], v, cur) }],
-      rows: Object.entries(METRICS).filter(([k]) => t[k] != null).map(([k, m]) => [m.label, m.field, t[k], m.kind]) },
+    { id: 'totals', title: 'Totals', note: manual ? `Every number the ${platformName(r.platform)} screens showed for the whole campaign.`
+        : 'Every total Meta returned for the whole campaign.', missing: !r.totals,
+      columns: [{ label: 'Metric', wrap: true }, ...(manual ? [] : [{ label: 'Meta field', code: true }]),
+        { label: 'Value', num: true, show: (v, row) => fmt(row.at(-1), v, cur) }],
+      rows: Object.entries(METRICS).filter(([k]) => t[k] != null).map(([k, m]) => [m.label, ...(manual ? [] : [m.field]), t[k], m.kind]) },
     { id: 'actions', title: 'Actions', missing: !r.totals,
       note: 'Everything Meta counted after people saw the ad. Several names can describe the same event, so these rows overlap.',
       columns: [{ label: 'Action', wrap: true, show: (v, row) => v || html`<span class="mut">${sentence(row[1])}</span>` }, { label: 'Meta field', code: true },
@@ -43,7 +49,7 @@ export function rawTables(r) {
         ...metrics(['spend', 'impressions', 'linkClicks', 'lpv'])],
       rows: (r.ads || []).map(a => [a.name, a.effectiveStatus, a.rankings?.quality ?? null, a.rankings?.engagement ?? null,
         a.rankings?.conversion ?? null, ...['spend', 'impressions', 'linkClicks', 'lpv'].map(k => a.results?.[k] ?? null)]) },
-  ];
+  ].filter(x => !manual || (!x.missing && x.rows.length)); // "Meta didn't return this" makes no sense for a hand-entered report
 }
 
 export function toCsv(t) {
@@ -67,16 +73,17 @@ function table(t) {
 export function renderRaw({ report: r, apiError }) {
   return html`<div class="card"><h4>About this data</h4>${kv([
     ['Source', r.source === 'live' ? 'Live, from the Meta Marketing API'
+      : r.source === 'manual' ? `Entered by hand from the ${platformName(r.platform)} screens, which have no API`
       : html`Saved snapshot${apiError ? html` <span class="mut">(live data unavailable: ${WHY[apiError] || apiError})</span>` : ''}`],
-    ['Fetched', local(r.fetchedAt)],
+    ['Fetched', r.fetchedAt ? local(r.fetchedAt) : null],
     ['API version', r.apiVersion ? html`<code>${r.apiVersion}</code>` : null],
     ['Results counted with', r.attribution?.setting ? html`${r.attribution.label} <code>${r.attribution.setting}</code>` : null],
     ['Currency', r.currency],
     ['Data period', r.period?.start ? dateRange(r.period.start, r.period.end) : null],
     ['Missing parts', r.warnings?.length ? r.warnings.join(', ') : 'None'],
   ])}<p><button type="button" class="btn sm" data-download="json">Download everything (JSON)</button></p></div>
-  <p class="mut">Landing page views, content views, leads and contacts come from Meta's actions list. When Meta reports one event under
-    several names, the report takes the largest number, never the sum, so nothing is counted twice.</p>
+  ${r.source === 'manual' ? '' : html`<p class="mut">Landing page views, content views, leads and contacts come from Meta's actions list. When Meta reports one event under
+    several names, the report takes the largest number, never the sum, so nothing is counted twice.</p>`}
   ${rawTables(r).map(table)}
   ${r.raw ? html`<details class="card rawjson"><summary>The API response before any processing (JSON)</summary>
     <pre>${JSON.stringify(r.raw, null, 2)}</pre></details>` : ''}`;

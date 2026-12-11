@@ -21,7 +21,7 @@ export function renderResults(ctx) {
   if (!r.totals) return html`<div class="card note"><p>No results yet. Meta hasn't reported any delivery for this campaign.</p></div>`;
   return html`<div class="kpis">${a.kpis.map(kpi)}</div>
     <p class="ks">"Likely" is the range the true rate probably falls in (95% confidence). The fewer people, the wider it is.</p>
-    ${chain(r, ctx.entry || {}, a)}
+    ${a.levers.length ? chain(r, ctx.entry || {}, a) : ''}
     <h3 class="h">What the data says</h3>
     <div class="insights">${a.insights.filter(i => i.section === 'results').map(insightCard)}</div>
     ${whereWho(r)}${daily(r, a.goal)}
@@ -78,7 +78,7 @@ function whereWho(r) {
     ['Placement', byImpressions(group(b.placement, d => placementName(d.publisher_platform, d.platform_position)))],
     ['Age', group(b.ageGender, d => ageName(d.age)).sort((x, y) => (parseInt(x.name) || 999) - (parseInt(y.name) || 999))],
     ['Gender', byImpressions(group(b.ageGender, d => genderName(d.gender)))],
-  ].filter(([, rows]) => rows.length);
+  ].filter(([, rows]) => rows.some(x => x.impressions > 0)); // the bars measure impressions
   if (!charts.length) return '';
   return html`<h3 class="h">Where and who</h3><p class="ks">Impressions in each group. Hover or focus a bar for clicks, visits and spend.</p>
     <div class="grid2">${charts.map(([title, rows]) => bars(title, rows, r.currency))}</div>`;
