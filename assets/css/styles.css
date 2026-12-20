@@ -581,3 +581,5 @@ html[lang=ja] .mob-card h3{font-weight:900}
 .vid:hover .btn{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
 @media (max-width:767px){.vid{grid-template-columns:1fr;gap:22px}.vid img{max-width:260px}.vid-play{left:130px;top:230px}}
 @media print{#video{display:none!important}.iot-status{margin:0 0 10px}.iot-stats .stat{transform:none;box-shadow:none}}
+.chip-learn{font:700 12px var(--mono);align-self:center;opacity:.75;margin-left:4px}
+.chip-l{border-style:dashed}
