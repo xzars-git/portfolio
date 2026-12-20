@@ -566,3 +566,18 @@ html[lang=ja] .mob-card h3{font-weight:900}
 .sb-views b{font-size:12px}
 @media (max-width:767px){.sb-views{margin-left:4px;padding:0 6px}.sb-views span{display:none}.sb-views b::after{content:" 👁"}}
 @media (max-width:480px){.sb-left{display:flex}.sb-left>.rec,#clock{display:none}.sb-views{margin-left:0}}
+
+/* ---------- IoT side project + story video ---------- */
+.iot-status{display:flex;flex-wrap:wrap;gap:12px;margin:-14px 0 34px}
+.iot-status .hbadge:not(.hb-y){background:var(--k);color:var(--w);border-color:var(--w);box-shadow:4px 4px 0 var(--w)}
+.iot-stats{margin:44px 0 34px}
+.iot-stats .stat{color:var(--ink)}.iot-stats .stat-y{color:var(--k)}
+.vid{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:32px;align-items:center;max-width:900px;color:inherit;text-decoration:none;position:relative}
+.vid img{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;border:var(--b);box-shadow:10px 10px 0 var(--ink);transform:rotate(-1.5deg);background:#222}
+.vid-play{position:absolute;left:min(150px,calc(50% - 90px));top:50%;translate:-50% -50%;width:72px;height:72px;display:grid;place-items:center;border-radius:50%;background:var(--y);color:var(--k);border:var(--b);font-size:28px;padding-left:5px}
+.vid-text{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.vid-text b{font:400 clamp(26px,3.4vw,42px)/1.05 var(--disp);text-transform:uppercase}
+.vid-text small{font:400 14px/1.5 var(--mono);max-width:52ch}
+.vid:hover .btn{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
+@media (max-width:767px){.vid{grid-template-columns:1fr;gap:22px}.vid img{max-width:260px}.vid-play{left:130px;top:230px}}
+@media print{#video{display:none!important}.iot-status{margin:0 0 10px}.iot-stats .stat{transform:none;box-shadow:none}}
